@@ -1,9 +1,9 @@
 export const SITE = {
   name: 'Proofrail',
-  version: '0.1.0',
+  version: '0.1.0-beta.1',
   headline: 'AI writes the code. We verify it.',
   tagline: 'Trust the evidence, not the agent.',
-  statusBadge: 'Open-source project · Currently in development',
+  statusBadge: 'Open-source · Public Beta (0.1.0-beta.1) · npm launch pending founder publish',
   // Live GitHub repository URLs
   githubRepoUrl: 'https://github.com/bowling220/proofrail',
   githubIssuesUrl: 'https://github.com/bowling220/proofrail/issues',

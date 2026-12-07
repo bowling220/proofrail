@@ -1,0 +1,93 @@
+name: Release to npm (Trusted Publishing)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dist_tag:
+        description: 'npm dist-tag to publish under (beta or latest)'
+        required: true
+        default: 'beta'
+        type: choice
+        options:
+          - beta
+          - latest
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  verify-and-publish:
+    name: Verify & Publish npm Package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Security audit (production dependencies)
+        run: npm audit --omit=dev
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run full test suite
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Smoke test packed tarball
+        run: |
+          TARBALL=$(npm pack --silent)
+          TMP_DIR=$(mktemp -d)
+          npm install --prefix "$TMP_DIR" "./$TARBALL" --no-audit --no-fund
+          "$TMP_DIR/node_modules/.bin/proofrail" --version
+          "$TMP_DIR/node_modules/.bin/proofrail" --help > /dev/null
+          "$TMP_DIR/node_modules/.bin/proofrail" doctor
+          rm -rf "$TMP_DIR" "$TARBALL"
+
+      - name: Determine npm dist-tag
+        id: tag
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ -n "${{ inputs.dist_tag }}" ]; then
+            DIST_TAG="${{ inputs.dist_tag }}"
+          elif [[ "$VERSION" == *"-"* ]]; then
+            DIST_TAG="beta"
+          else
+            DIST_TAG="latest"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "dist_tag=$DIST_TAG" >> "$GITHUB_OUTPUT"
+          echo "Publishing proofrail@$VERSION under dist-tag: $DIST_TAG"
+
+      - name: Publish to npm via Trusted Publishing (OIDC)
+        run: npm publish --provenance --access public --tag "${{ steps.tag.outputs.dist_tag }}"
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PRERELEASE_FLAG=""
+          if [[ "${{ steps.tag.outputs.dist_tag }}" == "beta" ]]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+          gh release create "${GITHUB_REF_NAME}" --title "Proofrail ${GITHUB_REF_NAME}" --generate-notes $PRERELEASE_FLAG

@@ -9,6 +9,7 @@ export interface CommandEvaluation {
 export const SUGGESTED_COMMANDS = [
   'proofrail check',
   'proofrail check --all',
+  'proofrail ci init',
   'proofrail status',
   'proofrail explain',
   'proofrail report',
@@ -80,6 +81,16 @@ export function evaluateTerminalCommand(
         { text: `Created ${scenario.repoName}/.proofrail.yml (simulated)`, tone: 'pass', delayMs: 80 },
         { text: 'Updated .gitignore to exclude .proofrail/ local reports', tone: 'muted', delayMs: 80 },
         { text: 'Tip: Review discovered scripts and set trusted: true or pass --trust.', tone: 'info', delayMs: 60 },
+      ],
+    };
+  }
+
+  if (lower === 'proofrail ci init') {
+    return {
+      lines: [
+        { text: `Created GitHub Actions workflow: ${scenario.repoName}/.github/workflows/proofrail.yml (simulated)`, tone: 'pass', delayMs: 80 },
+        { text: 'Security note: Uses least-privilege "contents: read" and "pull_request" trigger.', tone: 'info', delayMs: 70 },
+        { text: 'Uploads .proofrail/reports/ and Markdown summary as workflow artifacts.', tone: 'muted', delayMs: 60 },
       ],
     };
   }

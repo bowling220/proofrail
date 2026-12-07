@@ -44,6 +44,7 @@ export class GenericAdapter implements LanguageAdapter {
       rootDir,
       name: basename(rootDir),
       adapterId: this.id,
+      supportTier: 'fallback',
       projectType,
       language,
       packageManager: 'unknown',

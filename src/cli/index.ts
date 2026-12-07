@@ -4,11 +4,13 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { Command } from 'commander';
 import ora from 'ora';
+import { generateGitHubActionsWorkflow } from '../ci/github-workflow.js';
 import { EXIT_CODES } from '../core/exit-codes.js';
 import { runVerification } from '../core/orchestrator.js';
 import type { ChangeScope } from '../core/types.js';
 import { getProofrailVersion } from '../core/version.js';
 import { detectProjectAndChecks } from '../detection/project-detector.js';
+import { renderHtmlReport, renderMarkdownReport } from '../evidence/formatters.js';
 import { inspectGitRepository } from '../git/git-client.js';
 import {
   compareReports,
@@ -71,6 +73,8 @@ async function handleCheckCommand(opts: {
   all?: boolean;
   base?: string;
   json?: boolean;
+  format?: string;
+  out?: string;
   dryRun?: boolean;
   trust?: boolean;
   parallel?: boolean;
@@ -147,11 +151,26 @@ async function handleCheckCommand(opts: {
 
     spinner?.stop();
 
-    if (opts.json) {
-      console.log(JSON.stringify(outcome.report, null, 2));
+    const format = opts.json ? 'json' : (opts.format?.toLowerCase() ?? 'text');
+    let rendered: string;
+    if (format === 'json') {
+      rendered = JSON.stringify(outcome.report, null, 2);
+    } else if (format === 'markdown' || format === 'md') {
+      rendered = renderMarkdownReport(outcome.report, { stale: false });
+    } else if (format === 'html') {
+      rendered = renderHtmlReport(outcome.report, { stale: false });
     } else {
-      console.log(renderEvidenceReport(outcome.report, { plain: opts.plain }));
-      if (outcome.savedReportPath) {
+      rendered = renderEvidenceReport(outcome.report, { plain: opts.plain });
+    }
+
+    if (opts.out) {
+      writeFileAtomic(opts.out, rendered + (rendered.endsWith('\n') ? '' : '\n'));
+      if (!opts.json) {
+        console.log(`Exported ${format} report to: ${opts.out}`);
+      }
+    } else {
+      console.log(rendered);
+      if (format === 'text' && outcome.savedReportPath) {
         console.log(`Saved evidence report: ${outcome.savedReportPath}`);
       }
     }
@@ -179,7 +198,18 @@ async function handleInitCommand(opts: { force?: boolean; trust?: boolean; yes?:
   const cwd = process.cwd();
   const git = await inspectGitRepository(cwd);
   const rootDir = git.repoRoot;
+  const { project, discoveredChecks } = detectProjectAndChecks(rootDir);
   const configPath = join(rootDir, CONFIG_FILENAME);
+
+  console.log('\nPROOFRAIL GUIDED SETUP');
+  console.log('='.repeat(64));
+  console.log(`Project detected : ${project.name} (${project.projectType})`);
+  console.log(`Package manager  : ${project.packageManager}`);
+  console.log(`Discovered checks: ${discoveredChecks.length}`);
+  for (const check of discoveredChecks) {
+    console.log(`  - [${check.category}] ${check.displayCommand}`);
+  }
+  console.log('');
 
   if (fileExists(configPath) && !opts.force) {
     console.log(`${CONFIG_FILENAME} already exists at ${configPath}. Use --force to overwrite.`);
@@ -197,6 +227,8 @@ async function handleInitCommand(opts: { force?: boolean; trust?: boolean; yes?:
   const yamlContent = generateDefaultConfigYaml({ trusted });
   writeFileAtomic(configPath, yamlContent);
   console.log(`Created ${configPath}`);
+  console.log('  - Security heuristics : detectSecrets=true, redactSecrets=true');
+  console.log('  - Report storage      : .proofrail/reports/ (local JSON history, retention=50)');
 
   // Propose adding .proofrail/ to .gitignore when approved
   const gitignorePath = join(rootDir, '.gitignore');
@@ -216,6 +248,33 @@ async function handleInitCommand(opts: { force?: boolean; trust?: boolean; yes?:
     }
   }
 
+  console.log('\nNext steps:');
+  console.log('  1. Preview plan: proofrail check --dry-run');
+  console.log(`  2. Run checks  : proofrail check${trusted ? '' : ' --trust'}`);
+  console.log('  3. Add CI gate : proofrail ci init');
+  return EXIT_CODES.SUCCESS;
+}
+
+async function handleCiInitCommand(opts: { force?: boolean; branch?: string }): Promise<number> {
+  const cwd = process.cwd();
+  const git = await inspectGitRepository(cwd);
+  const rootDir = git.repoRoot;
+  const { project } = detectProjectAndChecks(rootDir);
+  const workflowPath = join(rootDir, '.github', 'workflows', 'proofrail.yml');
+
+  if (fileExists(workflowPath) && !opts.force) {
+    console.log(`Workflow already exists at ${workflowPath}. Use --force to overwrite.`);
+    return EXIT_CODES.SUCCESS;
+  }
+
+  const workflowYaml = generateGitHubActionsWorkflow({
+    project,
+    branch: opts.branch ?? git.branch ?? 'main',
+  });
+  writeFileAtomic(workflowPath, workflowYaml);
+  console.log(`Created GitHub Actions workflow: ${workflowPath}`);
+  console.log('Security note: Uses least-privilege "contents: read" and "pull_request" trigger.');
+  console.log('Review the workflow file before committing or pushing to GitHub.');
   return EXIT_CODES.SUCCESS;
 }
 
@@ -361,7 +420,7 @@ async function handleHistoryCommand(opts: {
 
 async function handleReportCommand(
   reportId: string | undefined,
-  opts: { json?: boolean; plain?: boolean },
+  opts: { json?: boolean; format?: string; out?: string; plain?: boolean },
 ): Promise<number> {
   const cwd = process.cwd();
   const git = await inspectGitRepository(cwd);
@@ -375,10 +434,26 @@ async function handleReportCommand(
     return EXIT_CODES.RUNTIME_ERROR;
   }
 
-  if (opts.json) {
-    console.log(JSON.stringify(report, null, 2));
+  const currentFp = await getCurrentFingerprint(cwd);
+  const stale = currentFp ? report.fingerprint.value !== currentFp : undefined;
+  const format = opts.json ? 'json' : (opts.format?.toLowerCase() ?? 'text');
+
+  let rendered: string;
+  if (format === 'json') {
+    rendered = JSON.stringify(report, null, 2);
+  } else if (format === 'markdown' || format === 'md') {
+    rendered = renderMarkdownReport(report, { stale });
+  } else if (format === 'html') {
+    rendered = renderHtmlReport(report, { stale });
   } else {
-    console.log(renderEvidenceReport(report, { plain: opts.plain }));
+    rendered = renderEvidenceReport(report, { plain: opts.plain });
+  }
+
+  if (opts.out) {
+    writeFileAtomic(opts.out, rendered + (rendered.endsWith('\n') ? '' : '\n'));
+    console.log(`Exported ${format} report to: ${opts.out}`);
+  } else {
+    console.log(rendered);
   }
   return EXIT_CODES.SUCCESS;
 }
@@ -550,6 +625,8 @@ export function createCliProgram(): Command {
     .option('--all', 'Run full verification across the repository')
     .option('--base <ref>', 'Diff changes against a base Git ref (e.g. main)')
     .option('--json', 'Output machine-readable JSON evidence report')
+    .option('--format <format>', 'Output format: text, json, markdown, or html', 'text')
+    .option('--out <file>', 'Write formatted report to a file path')
     .option('--dry-run', 'Preview planned checks, risks, and security findings without executing commands')
     .option('--trust', 'Explicitly approve executing discovered project commands for this run')
     .option('--parallel', 'Execute independent verification checks in parallel')
@@ -557,6 +634,19 @@ export function createCliProgram(): Command {
     .option('--plain', 'Plain-text output without colors or spinners')
     .action(async (opts) => {
       process.exitCode = await handleCheckCommand(opts);
+    });
+
+  const ciCmd = program
+    .command('ci')
+    .description('Generate optional CI integration workflows');
+
+  ciCmd
+    .command('init')
+    .description('Generate a least-privilege GitHub Actions PR verification workflow (.github/workflows/proofrail.yml)')
+    .option('-f, --force', 'Overwrite existing workflow file')
+    .option('--branch <name>', 'Target branch for pull_request trigger (defaults to current branch or main)')
+    .action(async (opts) => {
+      process.exitCode = await handleCiInitCommand(opts);
     });
 
   program
@@ -581,8 +671,10 @@ export function createCliProgram(): Command {
 
   program
     .command('report [id]')
-    .description('Display a saved verification evidence report (defaults to latest)')
+    .description('Display or export a saved verification evidence report (defaults to latest)')
     .option('--json', 'Output raw JSON report')
+    .option('--format <format>', 'Output format: text, json, markdown, or html', 'text')
+    .option('--out <file>', 'Write formatted report to a file path')
     .option('--plain', 'Plain-text output')
     .action(async (id: string | undefined, opts) => {
       process.exitCode = await handleReportCommand(id, opts);

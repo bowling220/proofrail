@@ -1,7 +1,19 @@
 {
   "name": "proofrail",
-  "version": "0.1.0",
+  "version": "0.1.0-beta.1",
   "description": "Independent local-first CLI verification layer for code changes made by AI coding agents and human developers. Trust the evidence, not the agent.",
+  "author": "Proofrail Contributors",
+  "homepage": "https://bowling220.github.io/proofrail/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bowling220/proofrail.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bowling220/proofrail/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
     "verification",
     "cli",
@@ -11,7 +23,8 @@
     "git",
     "evidence",
     "code-quality",
-    "local-first"
+    "local-first",
+    "ci"
   ],
   "license": "MIT",
   "type": "module",
@@ -45,7 +58,7 @@
     "ora": "^8.2.0",
     "picomatch": "^4.0.2",
     "yaml": "^2.7.0",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",
@@ -55,6 +68,6 @@
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "typescript-eslint": "^8.26.1",
-    "vitest": "^3.0.9"
+    "vitest": "^5.1.2"
   }
 }

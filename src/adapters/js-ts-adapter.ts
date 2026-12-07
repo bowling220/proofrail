@@ -262,6 +262,7 @@ export class JsTsAdapter implements LanguageAdapter {
       rootDir,
       name: pkg?.name ?? basename(rootDir),
       adapterId: this.id,
+      supportTier: 'supported',
       projectType,
       language: isTypeScript ? 'TypeScript' : 'JavaScript',
       packageManager,

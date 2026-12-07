@@ -97,5 +97,17 @@ describe('CLI binary non-interactive execution and exit codes', () => {
     const explainRes = await runCli(['explain', '--plain'], dir);
     expect(explainRes.exitCode).toBe(0);
     expect(explainRes.stdout).toContain('PROOFRAIL EXPLANATION');
+
+    const mdRes = await runCli(['report', '--format', 'markdown'], dir);
+    expect(mdRes.exitCode).toBe(0);
+    expect(mdRes.stdout).toContain('# Proofrail Verification Report');
+
+    const htmlPath = join(dir, 'report.html');
+    const htmlRes = await runCli(['report', '--format', 'html', '--out', htmlPath], dir);
+    expect(htmlRes.exitCode).toBe(0);
+
+    const ciRes = await runCli(['ci', 'init'], dir);
+    expect(ciRes.exitCode).toBe(0);
+    expect(ciRes.stdout).toContain('Created GitHub Actions workflow');
   });
 });

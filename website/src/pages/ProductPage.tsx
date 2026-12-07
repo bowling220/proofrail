@@ -37,7 +37,12 @@ const CAPABILITY_MATRIX = [
   {
     area: 'Evidence reports & local history',
     status: 'Implemented',
-    details: 'Schema-versioned JSON in .proofrail/reports/, SHA-256 drift fingerprints, staleness detection, run comparison, retention.',
+    details: 'Schema-versioned JSON in .proofrail/reports/, Terminal, Markdown, and self-contained HTML exports, SHA-256 drift fingerprints.',
+  },
+  {
+    area: 'GitHub Actions PR gate (proofrail ci init)',
+    status: 'Implemented',
+    details: 'Generates least-privilege .github/workflows/proofrail.yml with PR diff checks, Step Summary, and artifact uploads.',
   },
   {
     area: 'Optional local Ollama explanations',
@@ -45,9 +50,9 @@ const CAPABILITY_MATRIX = [
     details: 'Advisory-only local explanations via proofrail explain --ai; falls back cleanly to deterministic explainer.',
   },
   {
-    area: 'Python, Rust, and Go adapters',
-    status: 'Planned (Phase 2)',
-    details: 'GenericAdapter currently recognizes these repos and supports them via customChecks until dedicated adapters ship.',
+    area: 'Python, Go, and Rust adapters',
+    status: 'Experimental (0.1.0-beta.1)',
+    details: 'Discovers pytest/mypy/ruff, go test/vet/build, and cargo test/check/clippy/fmt/build without auto-installing toolchains.',
   },
   {
     area: 'Team dashboards & signed attestations',

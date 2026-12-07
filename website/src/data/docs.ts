@@ -89,25 +89,27 @@ proofrail explain`,
     ],
     codeBlocks: [
       {
-        title: 'Implemented CLI commands',
-        code: `proofrail                       # Interactive home screen (or status in non-TTY / --plain)
-proofrail init                  # Create .proofrail.yml (--force, --trust, --yes)
-proofrail check                 # Verify working-tree changes
-proofrail check --staged        # Verify staged changes only
-proofrail check --all           # Full repository verification
-proofrail check --base main     # Diff against a base Git ref
-proofrail check --json          # Machine-readable JSON evidence output
-proofrail check --dry-run       # Preview plan without executing commands
-proofrail check --trust         # Approve executing discovered project commands
-proofrail check --parallel      # Run independent checks in parallel
-proofrail check --timeout 120   # Override per-check timeout (seconds)
-proofrail status                # Show repo, branch, project type, and last run
-proofrail history               # List saved runs (--limit, --compare, --json)
-proofrail report [id]           # Inspect latest or specified evidence report
-proofrail explain [id]          # Deterministic explanation (--ai for local Ollama)
-proofrail config                # Validate and display resolved .proofrail.yml
-proofrail doctor                # Diagnose Node.js, Git, tooling, and config health
-proofrail --help / --version    # Help and version`,
+        title: 'Implemented CLI commands (0.1.0-beta.1)',
+        code: `proofrail                             # Interactive home screen + 60s quick start
+proofrail init                        # Guided setup (.proofrail.yml + .gitignore)
+proofrail ci init                     # Generate least-privilege GitHub Actions PR workflow
+proofrail check                       # Verify working-tree changes
+proofrail check --staged              # Verify staged changes only
+proofrail check --all                 # Full repository verification
+proofrail check --base main           # Diff against a base Git ref
+proofrail check --json                # Machine-readable JSON evidence output
+proofrail check --format markdown     # Export Markdown (or html) report
+proofrail check --dry-run             # Preview plan without executing commands
+proofrail check --trust               # Approve executing discovered project commands
+proofrail check --parallel            # Run independent checks in parallel
+proofrail check --timeout 120         # Override per-check timeout (seconds)
+proofrail status                      # Show repo, branch, project type, and last run
+proofrail history                     # List saved runs (--limit, --compare, --json)
+proofrail report [id] --format html   # Inspect or export saved report (--out <file>)
+proofrail explain [id]                # Deterministic explanation (--ai for local Ollama)
+proofrail config                      # Validate and display resolved .proofrail.yml
+proofrail doctor                      # Diagnose Node.js, Git, tooling, and config health
+proofrail --help / --version          # Help and version`,
       },
     ],
     bullets: [
@@ -176,7 +178,7 @@ ai:
     title: 'Verification Engine',
     summary: 'How Proofrail discovers and safely executes project checks.',
     paragraphs: [
-      'Proofrail uses a modular LanguageAdapter architecture. Phase 1 ships JsTsAdapter (detecting npm, pnpm, yarn, bun, monorepo workspaces, and test/typecheck/lint/format/build scripts) alongside GenericAdapter for Python, Rust, and Go projects via customChecks.',
+      'Proofrail uses a modular LanguageAdapter architecture. JavaScript/TypeScript (JsTsAdapter) is fully supported across npm, pnpm, yarn, bun, and monorepo workspaces. Experimental adapters for Python (pytest, mypy, ruff, flake8), Go (go test, go vet, go build, golangci-lint), and Rust (cargo test, cargo check, cargo clippy, cargo fmt, cargo build) are included in 0.1.0-beta.1.',
       'Before executing any project command, Proofrail enforces an explicit trust gate. Subprocesses run with shell: false whenever possible (resolving npm-cli.js directly via Node.js on Windows) to prevent unsafe shell interpolation.',
     ],
     bullets: [

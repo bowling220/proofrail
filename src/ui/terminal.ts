@@ -113,17 +113,27 @@ export function renderHomeScreen(input: {
   }
 
   lines.push(c.dim('-'.repeat(64)));
+  if (!input.configExists) {
+    lines.push(c.bold('Quick Start (60 seconds):'));
+    lines.push('  1. Run "proofrail init" to inspect your project and create .proofrail.yml');
+    lines.push('  2. Run "proofrail check --dry-run" to preview discovered checks and risks');
+    lines.push('  3. Run "proofrail check --trust" to verify your changes with real exit codes');
+    lines.push('');
+  }
   lines.push(c.bold('Available actions:'));
-  lines.push('  proofrail check            Verify working-tree changes');
-  lines.push('  proofrail check --staged   Verify staged changes');
-  lines.push('  proofrail check --all      Run full repository verification');
-  lines.push('  proofrail check --dry-run  Preview plan without running commands');
-  lines.push('  proofrail init             Create .proofrail.yml');
-  lines.push('  proofrail status           Show repository & configuration status');
-  lines.push('  proofrail history          View local verification history');
-  lines.push('  proofrail report           Inspect latest evidence report');
-  lines.push('  proofrail explain          Explain findings and recommended actions');
-  lines.push('  proofrail doctor           Diagnose local environment');
+  lines.push('  proofrail check                   Verify working-tree changes');
+  lines.push('  proofrail check --staged          Verify staged changes');
+  lines.push('  proofrail check --all             Run full repository verification');
+  lines.push('  proofrail check --dry-run         Preview plan without running commands');
+  lines.push('  proofrail init                    Guided project setup (.proofrail.yml)');
+  lines.push('  proofrail ci init                 Generate GitHub Actions PR workflow');
+  lines.push('  proofrail status                  Show repository & configuration status');
+  lines.push('  proofrail history                 View local verification history');
+  lines.push('  proofrail report --format html    Inspect or export evidence report');
+  lines.push('  proofrail explain                 Explain findings and recommended actions');
+  lines.push('  proofrail doctor                  Diagnose local environment');
+  lines.push('');
+  lines.push(c.dim('Docs: https://bowling220.github.io/proofrail/#/docs'));
   lines.push('');
 
   return lines.join('\n');
@@ -237,6 +247,9 @@ export function renderEvidenceReport(
   lines.push(c.dim('-'.repeat(70)));
   lines.push(`  Strategy   : ${report.testPlan.strategy} (confidence: ${report.testPlan.confidence})`);
   lines.push(`  Rationale  : ${report.testPlan.rationale}`);
+  if (report.testPlan.affectedWorkspaces && report.testPlan.affectedWorkspaces.length > 0) {
+    lines.push(`  Workspaces : ${report.testPlan.affectedWorkspaces.join(', ')}`);
+  }
   if (report.testPlan.potentiallyUntestedFiles.length > 0) {
     lines.push(
       `  Unmatched  : ${report.testPlan.potentiallyUntestedFiles.slice(0, 8).join(', ')} (heuristic; does not prove lack of coverage)`,

@@ -81,13 +81,37 @@ describe('Project, package manager, and command discovery', () => {
     expect(bunRes.project.packageManager).toBe('bun');
   });
 
-  it('gracefully handles non-JS repositories with GenericAdapter', () => {
+  it('detects Python, Go, and Rust with experimental adapters and falls back to GenericAdapter for unknown repos', () => {
     const pyDir = createTempDir();
-    writeFileSync(join(pyDir, 'pyproject.toml'), '[project]\nname = "demo"\n');
-    const res = detectProjectAndChecks(pyDir);
-    expect(res.project.adapterId).toBe('generic');
-    expect(res.project.language).toBe('Python');
-    expect(res.discoveredChecks).toEqual([]);
+    writeFileSync(join(pyDir, 'pyproject.toml'), '[project]\nname = "demo-py"\n[tool.ruff]\n[tool.mypy]\n');
+    mkdirSync(join(pyDir, 'tests'), { recursive: true });
+    const pyRes = detectProjectAndChecks(pyDir);
+    expect(pyRes.project.adapterId).toBe('python');
+    expect(pyRes.project.supportTier).toBe('experimental');
+    expect(pyRes.discoveredChecks.map((c) => c.displayCommand)).toContain('pytest');
+    expect(pyRes.discoveredChecks.map((c) => c.displayCommand)).toContain('ruff check .');
+    expect(pyRes.discoveredChecks.map((c) => c.displayCommand)).toContain('mypy .');
+
+    const goDir = createTempDir();
+    writeFileSync(join(goDir, 'go.mod'), 'module github.com/example/demo-go\n\ngo 1.23\n');
+    const goRes = detectProjectAndChecks(goDir);
+    expect(goRes.project.adapterId).toBe('go');
+    expect(goRes.project.name).toBe('demo-go');
+    expect(goRes.discoveredChecks.map((c) => c.displayCommand)).toContain('go test ./...');
+
+    const rustDir = createTempDir();
+    writeFileSync(join(rustDir, 'Cargo.toml'), '[package]\nname = "demo-rs"\nversion = "0.1.0"\n');
+    const rustRes = detectProjectAndChecks(rustDir);
+    expect(rustRes.project.adapterId).toBe('rust');
+    expect(rustRes.project.name).toBe('demo-rs');
+    expect(rustRes.discoveredChecks.map((c) => c.displayCommand)).toContain('cargo test');
+
+    const unknownDir = createTempDir();
+    writeFileSync(join(unknownDir, 'README.md'), '# empty\n');
+    const unknownRes = detectProjectAndChecks(unknownDir);
+    expect(unknownRes.project.adapterId).toBe('generic');
+    expect(unknownRes.project.supportTier).toBe('fallback');
+    expect(unknownRes.discoveredChecks).toEqual([]);
   });
 
   it('matches related tests via naming and imports and flags unmatched source files heuristically', () => {

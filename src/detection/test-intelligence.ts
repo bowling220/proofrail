@@ -15,8 +15,9 @@ const SKIP_DIRS = new Set([
   '.turbo',
 ]);
 
-const CODE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
-const TEST_FILE_PATTERN = /(\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$)|(^|\/)__tests__\//i;
+const CODE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.go', '.rs']);
+const TEST_FILE_PATTERN =
+  /(\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)$)|(^|\/)__tests__\/|((^|\/)test_[^/]+\.py$)|(_test\.(py|go)$)|((^|\/)tests\/[^/]+\.rs$)/i;
 
 export function isTestFile(filePath: string): boolean {
   return TEST_FILE_PATTERN.test(toPosixPath(filePath));
@@ -114,6 +115,20 @@ export function analyzeTestIntelligence(
 
   const related = new Set<string>(changedTestFiles);
   const potentiallyUntested: string[] = [];
+  const affectedWorkspacesSet = new Set<string>();
+
+  for (const file of changedFiles) {
+    const ws = getWorkspaceRoot(toPosixPath(file.path), project);
+    if (ws) {
+      affectedWorkspacesSet.add(ws);
+    }
+  }
+  const affectedWorkspaces = Array.from(affectedWorkspacesSet).sort();
+  const prioritizedFiles = [...changedFiles]
+    .filter((f) => f.status !== 'deleted')
+    .sort((a, b) => b.additions + b.deletions - (a.additions + a.deletions))
+    .slice(0, 10)
+    .map((f) => toPosixPath(f.path));
 
   // Pre-read test file contents for import matching (capped to keep fast)
   const testContents = new Map<string, string>();
@@ -175,8 +190,10 @@ export function analyzeTestIntelligence(
     return {
       relatedTestFiles: relatedList,
       potentiallyUntestedFiles: [],
+      affectedWorkspaces,
+      prioritizedFiles,
       strategy: hasTestScript ? 'targeted' : 'none',
-      rationale: `Matched ${relatedList.length} related test file(s) for ${changedSourceFiles.length} changed source file(s).`,
+      rationale: `Matched ${relatedList.length} related test file(s) for ${changedSourceFiles.length} changed source file(s)${affectedWorkspaces.length > 0 ? ` across workspace(s): ${affectedWorkspaces.join(', ')}` : ''}.`,
       recommendedChecks: ['tests', 'typecheck', 'lint'],
       confidence: 'high',
       notes,
@@ -186,6 +203,8 @@ export function analyzeTestIntelligence(
   return {
     relatedTestFiles: relatedList,
     potentiallyUntestedFiles: potentiallyUntested,
+    affectedWorkspaces,
+    prioritizedFiles,
     strategy: hasTestScript ? 'full-suite' : 'none',
     rationale:
       relatedList.length > 0

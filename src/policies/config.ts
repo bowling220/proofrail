@@ -49,14 +49,14 @@ export const ProofrailConfigSchema = z.object({
       build: z.boolean().default(true),
       format: z.boolean().default(false),
     })
-    .default({}),
+    .prefault({}),
   execution: z
     .object({
       timeout: z.number().int().min(1).max(3600).default(300),
       parallel: z.boolean().default(false),
       maxConcurrency: z.number().int().min(1).max(16).default(4),
     })
-    .default({}),
+    .prefault({}),
   ignore: z.array(z.string()).default(['.proofrail/**', 'dist/**', 'node_modules/**']),
   policies: z.array(PolicyRuleSchema).default([]),
   customChecks: z.array(CustomCheckSchema).default([]),
@@ -68,26 +68,26 @@ export const ProofrailConfigSchema = z.object({
       allowlistPaths: z.array(z.string()).default([]),
       allowlistPatterns: z.array(z.string()).default([]),
     })
-    .default({}),
+    .prefault({}),
   thresholds: z
     .object({
       failOnPolicySeverity: z.union([RiskSeveritySchema, z.literal('none')]).default('medium'),
     })
-    .default({}),
+    .prefault({}),
   reports: z
     .object({
-      format: z.enum(['json', 'text']).default('json'),
+      format: z.enum(['json', 'text', 'markdown', 'html']).default('json'),
       saveHistory: z.boolean().default(true),
       retentionLimit: z.number().int().min(1).max(1000).default(50),
     })
-    .default({}),
+    .prefault({}),
   ai: z
     .object({
       provider: z.enum(['none', 'ollama']).default('none'),
       model: z.string().optional(),
       endpoint: z.string().url().optional(),
     })
-    .default({}),
+    .prefault({}),
 });
 
 export class ConfigValidationError extends Error {

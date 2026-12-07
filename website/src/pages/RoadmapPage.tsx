@@ -5,7 +5,7 @@ const PHASES = [
   {
     phase: 'Phase 1',
     title: 'Foundation',
-    status: 'Implemented (Pending Founder Review)',
+    status: 'Completed',
     implemented: true,
     summary:
       'Deliver a reliable, local-first, open-source CLI with real verification execution, risk analysis, security heuristics, policies, and evidence reports.',
@@ -21,17 +21,17 @@ const PHASES = [
   {
     phase: 'Phase 2',
     title: 'Public Beta',
-    status: 'Planned (Not Started)',
-    implemented: false,
+    status: 'In Progress (0.1.0-beta.1 Prepared)',
+    implemented: true,
     summary:
-      'Public launch, community onboarding, ecosystem language adapters, and real-world developer feedback.',
+      'Prepare npm public beta release, multi-language adapters, GitHub Actions PR integration, Markdown/HTML reports, and open-source community onboarding.',
     items: [
-      { label: 'npm distribution (public package release after founder confirmation)', done: false },
-      { label: 'Expanded documentation and onboarding guides', done: false },
-      { label: 'Community growth and contributor recruitment', done: false },
-      { label: 'GitHub integration (reusable Action, PR evidence summaries, SARIF export)', done: false },
-      { label: 'Additional language support (Python, Rust, Go adapters)', done: false },
-      { label: 'Improved verification intelligence (workspace-scoped targeted runs)', done: false },
+      { label: 'npm distribution preparation (0.1.0-beta.1 verified; pending founder npm publish)', done: false },
+      { label: 'GitHub Actions integration (proofrail ci init & npm Trusted Publishing workflow)', done: true },
+      { label: 'Additional language support (experimental Python, Go, and Rust adapters)', done: true },
+      { label: 'Markdown & self-contained HTML evidence reports + workspace-aware intelligence', done: true },
+      { label: 'Expanded documentation, Code of Conduct, PR templates, and 15 contributor tasks', done: true },
+      { label: 'Community growth and early adopter feedback', done: false },
     ],
   },
   {

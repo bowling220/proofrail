@@ -49,6 +49,7 @@ export interface ProjectInfo {
   rootDir: string;
   name: string;
   adapterId: string;
+  supportTier?: 'supported' | 'experimental' | 'fallback';
   projectType: string;
   language: string;
   packageManager: PackageManagerName;
@@ -133,6 +134,8 @@ export interface SecurityFinding {
 export interface TestIntelligencePlan {
   relatedTestFiles: string[];
   potentiallyUntestedFiles: string[];
+  affectedWorkspaces?: string[];
+  prioritizedFiles?: string[];
   strategy: 'targeted' | 'full-suite' | 'none';
   rationale: string;
   recommendedChecks: string[];
@@ -185,7 +188,7 @@ export interface ProofrailConfig {
     failOnPolicySeverity: RiskSeverity | 'none';
   };
   reports: {
-    format: 'json' | 'text';
+    format: 'json' | 'text' | 'markdown' | 'html';
     saveHistory: boolean;
     retentionLimit: number;
   };

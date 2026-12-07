@@ -1,18 +1,12 @@
 # Contributing to Proofrail
 
-Thank you for your interest in contributing to Proofrail! We welcome open-source contributors and are actively looking to build a strong engineering community around independent, local-first code verification.
+Thank you for your interest in contributing to Proofrail! Please read our [Code of Conduct](./CODE_OF_CONDUCT.md) and [Architecture Guide](./ARCHITECTURE.md) before opening a pull request.
 
 ## Development Setup
 
-### Prerequisites
-
-- Node.js **22+**
-- npm **10+**
-- Git
-
-### Clone and Verify Locally
-
 ```bash
+git clone https://github.com/bowling220/proofrail.git
+cd proofrail
 npm install
 npm run typecheck
 npm run lint
@@ -28,42 +22,41 @@ npm run dev -- doctor
 npm run dev -- check --dry-run
 ```
 
-## Architecture & Coding Conventions
+## Coding & Verification Standards
 
-- See [ARCHITECTURE.md](./ARCHITECTURE.md) for module boundaries.
-- TypeScript `strict` mode is required (`noUncheckedIndexedAccess` enabled).
-- Use explicit `import type` for type-only imports.
-- Never introduce shell interpolation (`shell: true` with concatenated strings) when spawning subprocesses.
-- Never fabricate verification results or treat skipped/unavailable checks as passing.
-- Keep all core features offline-first with zero paid dependencies or telemetry.
-- Ensure all terminal output remains readable with `NO_COLOR=1`, non-TTY streams, and `--plain`.
+- TypeScript `strict` mode with `noUncheckedIndexedAccess`.
+- Use `src/utils/process.ts` (`runProcess`) with `shell: false`; never concatenate strings into a shell command.
+- Never fabricate check outcomes or count skipped/unavailable checks as passed.
+- Keep all core features offline-first with zero paid APIs or telemetry.
+- Preserve accessibility (`NO_COLOR`, non-TTY, `--plain`, explicit text badges).
+- Include unit tests (`tests/unit/`) or integration tests (`tests/integration/`) for all changes.
 
-## Testing Requirements
+## 15 Contributor Task Proposals
 
-Every pull request must include tests covering new behavior or bug fixes:
+### Good First Issues (`good-first-issue`)
 
-- **Unit tests** under `tests/unit/` for pure logic (parsing, risk rules, redaction, policy evaluation, config validation).
-- **Integration tests** under `tests/integration/` using temporary fixture repositories for Git, process execution, history, and CLI exit codes.
-- Run `npm run typecheck && npm run lint && npm test && npm run build` before opening a PR.
+1. **[Docs] Add `.proofrail.yml` policy recipes** — Document ready-to-copy policies for Next.js, Express, Prisma, and monorepos in `docs/`.
+2. **[CLI] Add `--quiet` summary mode** — Output a single-line status + report path for ultra-compact terminal/hook usage.
+3. **[Risk] Add Docker & Kubernetes manifest heuristics** — Flag privileged containers (`privileged: true`) or `hostNetwork: true` in `src/risk/risk-analyzer.ts`.
+4. **[Reports] Add CSV export for verification history** — Allow `proofrail history --format csv` for local duration trend tracking.
+5. **[Tests] Add edge-case unit tests for `.gitignore` detection** — Cover nested `.gitignore` files and Windows CRLF line endings.
 
-## Contribution Workflow
+### Language Adapters & Verification
 
-1. Check open issues or the starter tasks below.
-2. Fork the repository and create a focused feature branch.
-3. Make your changes with clear commit messages and tests.
-4. Run Proofrail itself (`npm run dev -- check --trust`) to verify your changes.
-5. Open a pull request describing the motivation, changes, and verification evidence.
+6. **[Adapter] Enhance Python adapter with `uv` and `poetry` detection** — Detect virtual environments (`uv run pytest`, `poetry run pytest`) safely without auto-installing packages.
+7. **[Adapter] Add Ruby / Bundler experimental adapter** — Discover `bundle exec rspec` and `rubocop` cleanly.
+8. **[Adapter] Add Java / Maven & Gradle experimental adapter** — Discover `mvn test` / `./gradlew test` with explicit trust gating.
+9. **[Verification] Workspace-scoped command execution** — Allow `proofrail check --affected` to run package scripts only inside `testPlan.affectedWorkspaces` for large monorepos.
+10. **[Verification] Watch mode (`proofrail check --watch`)** — Re-run targeted checks on file save with debouncing and clear terminal output.
 
-## Starter Tasks for New Contributors
+### Security & Integrations
 
-1. **Python Language Adapter** — Implement `src/adapters/python-adapter.ts` detecting `pytest`, `ruff`, `mypy`, `pyproject.toml`, and `uv`/`poetry`/`pip`.
-2. **Rust Language Adapter** — Implement `src/adapters/rust-adapter.ts` discovering `cargo test`, `cargo clippy`, and `cargo check`.
-3. **Go Language Adapter** — Implement `src/adapters/go-adapter.ts` discovering `go test ./...`, `go vet ./...`, and `golangci-lint`.
-4. **SARIF Report Export** — Add `--format sarif` export for security and risk findings to integrate with GitHub Code Scanning.
-5. **Monorepo Targeted Execution** — Scope workspace script execution to only the packages affected by `changedFiles`.
-6. **Pre-commit Hook Generator** — Add an opt-in `proofrail hook install` command that wires `proofrail check --staged` into `.git/hooks/pre-commit`.
-7. **Additional Secret Patterns & False-Positive Benchmarks** — Expand secret detection test corpus and entropy filtering while preserving low false-positive rates.
+11. **[Security] Add SARIF 2.1.0 report formatter** — Export security and risk findings as SARIF for GitHub Code Scanning integration.
+12. **[Security] Entropy-assisted secret filtering** — Reduce false positives on generic credential regexes while preserving high recall on synthetic secret test suites.
+13. **[Security] Optional `npm audit` / `osv-scanner` adapter** — Opt-in local security tool runner (explicitly marked network-dependent when enabled).
+14. **[Git] Opt-in Git hook helper (`proofrail hook install`)** — Generate a non-destructive `.git/hooks/pre-commit` script invoking `proofrail check --staged`.
+15. **[Reports] JUnit XML report exporter** — Add `--format junit` for legacy CI systems alongside JSON, Markdown, and HTML.
 
-## Security Issues
+## Technical Co-Founder Opportunity
 
-Please do **not** report security vulnerabilities in public GitHub issues. See [SECURITY.md](./SECURITY.md).
+Proofrail is an early-stage, bootstrapped open-source developer tools startup. We are open to partnering with a hands-on technical co-founder who shares our focus on reliability, transparency, and open-source infrastructure (no salaried position or predetermined equity arrangement at this stage). Start a conversation via [GitHub Discussions](https://github.com/bowling220/proofrail/discussions).

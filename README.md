@@ -1,113 +1,86 @@
 # Proofrail
 
-**Trust the evidence, not the agent.**
+**AI writes the code. We verify it.**  
+*Trust the evidence, not the agent.*
 
-Proofrail is an independent, local-first, open-source command-line tool that verifies code changes made by AI coding agents and human developers.
+Proofrail is an independent, local-first, open-source command-line tool that verifies code changes written by AI coding agents (Gemini CLI, Codex, Claude Code, Cursor, GitHub Copilot, OpenCode) and human developers.
 
-Proofrail is **not** another AI coding assistant. It is an independent verification layer that runs alongside Gemini CLI, Codex, Claude Code, Cursor, and any Git-based workflow.
+- **Website:** https://bowling220.github.io/proofrail/
+- **Repository:** https://github.com/bowling220/proofrail
+- **Current Version:** `0.1.0-beta.1` (Public Beta)
 
-## Why Proofrail?
+## Key Capabilities
 
-AI coding agents and fast-moving engineering teams can claim tests passed, skip checks, or inadvertently touch sensitive code paths. Proofrail runs locally with zero required cloud services, zero required AI models, and zero telemetry:
-
-- **Repository intelligence** — Detects Git root, branch, detached HEAD, staged/unstaged/untracked changes, line diffs, package manager (`npm`, `pnpm`, `yarn`, `bun`), workspaces, and tooling.
-- **Independent verification engine** — Discovers and runs unit tests, integration tests, type checks, lint checks, format checks, builds, and custom commands with real exit codes, timeouts, cancellation, and explicit trust approval.
-- **Deterministic change-risk analysis** — Flags sensitive changes (auth, authorization, migrations, payments, env files, dependencies, APIs, infrastructure, CI/CD, deleted tests, disabled checks, large diffs, destructive operations) without requiring an AI model.
-- **Lightweight local security checks** — Detects potential hardcoded secrets, committed `.env` files, suspicious lifecycle scripts, and unsafe code patterns, while redacting secrets from output and reports.
-- **Project policies (`.proofrail.yml`)** — Zod-validated YAML policies tying sensitive paths to required verification checks.
-- **Machine-readable evidence & local history** — Saves SHA-256-fingerprinted JSON reports under `.proofrail/reports/`, tracks staleness, recurring failures, and run comparisons without any external database.
-- **Accessible CLI** — Respects `NO_COLOR`, non-TTY environments, `--plain` screen-reader-friendly output, and never relies on color alone.
-
-## Requirements
-
-- Node.js **22+**
-- Git (recommended for change detection; non-Git directories are handled gracefully)
-- Windows, macOS, or Linux
+- **Independent verification engine** — Runs real tests, type checks, lint checks, format checks, builds, and custom commands with actual exit codes, timeouts, cancellation, and explicit trust approval.
+- **Multi-language adapters** — First-class **JavaScript/TypeScript** (`npm`, `pnpm`, `yarn`, `bun`, monorepo workspaces) plus experimental **Python**, **Go**, and **Rust** adapters.
+- **Git & workspace intelligence** — Detects staged, unstaged, untracked, and base-branch diffs, affected monorepo workspaces, and heuristically related tests.
+- **Deterministic change-risk analysis** — Flags sensitive changes across 13 categories (auth, authorization, migrations, payments, env files, dependencies, APIs, infra, CI/CD, deleted tests, disabled checks, large diffs, destructive ops) completely offline.
+- **Lightweight local security checks** — Detects potential hardcoded secrets, committed `.env` files, suspicious lifecycle scripts, and unsafe code patterns, redacting secrets from terminal output and reports.
+- **Project policies (`.proofrail.yml`)** — Zod-validated YAML policies tying sensitive paths to required checks.
+- **Evidence reports & local history** — Saves SHA-256-fingerprinted JSON reports under `.proofrail/reports/` and exports Terminal, JSON, Markdown, and self-contained HTML reports.
+- **GitHub Actions PR gate** — Generate a least-privilege `.github/workflows/proofrail.yml` with `proofrail ci init`.
+- **Zero telemetry, zero required AI, zero paid APIs** — Runs 100% locally on Node.js 22+ (Windows, macOS, Linux).
 
 ## Installation
 
-### Global install (provisional package name)
+### Local Development (Available Now)
 
 ```bash
-npm install -g proofrail
+git clone https://github.com/bowling220/proofrail.git
+cd proofrail
+npm install
+npm run build
+npm link
 proofrail --version
 ```
 
-### Local development
+### Global npm Install (Once `0.1.0-beta.1` Is Published)
 
 ```bash
-npm install
-npm run build
-npm test
-npm link
+npm install -g proofrail@beta
+proofrail --version
 ```
 
-## Quick Start
+## 60-Second Quick Start
 
 ```bash
-# 1. Initialize .proofrail.yml in your project
-proofrail init
-
-# 2. Preview what Proofrail will check without executing commands
-proofrail check --dry-run
-
-# 3. Run verification (explicitly approving project commands)
-proofrail check --trust
-
-# 4. Inspect latest report or history
-proofrail report
-proofrail history
-proofrail explain
+cd your-project
+proofrail init               # Inspect project and create .proofrail.yml
+proofrail check --dry-run    # Preview discovered checks and risk signals
+proofrail check --trust      # Run real verification commands
+proofrail report --format markdown
+proofrail ci init            # Optional: generate GitHub Actions PR gate
 ```
 
 ## CLI Commands
 
 | Command | Description |
 | --- | --- |
-| `proofrail` | Interactive home screen (or structured status in non-TTY / `--plain` mode) |
-| `proofrail init` | Generate `.proofrail.yml` and optionally add `.proofrail/` to `.gitignore` |
-| `proofrail check` | Verify working-tree changes |
-| `proofrail check --staged` | Verify staged changes only |
-| `proofrail check --all` | Run full repository verification |
-| `proofrail check --base main` | Verify changes against a base Git ref |
-| `proofrail check --json` | Emit machine-readable JSON evidence report |
-| `proofrail check --dry-run` | Preview planned checks, risks, and security findings without running commands |
-| `proofrail status` | Show repository, branch, project type, config trust, and last run status |
-| `proofrail history` | List saved runs, staleness, recurring failures, or `--compare` last two runs |
-| `proofrail report [id]` | Inspect the latest or specified evidence report |
+| `proofrail` | Interactive home screen with quick start and repo status |
+| `proofrail init` | Guided project setup and `.proofrail.yml` generation |
+| `proofrail check` | Verify working-tree changes (`--staged`, `--all`, `--base <ref>`, `--dry-run`, `--trust`, `--json`, `--format markdown\|html`, `--out <file>`) |
+| `proofrail ci init` | Generate least-privilege `.github/workflows/proofrail.yml` |
+| `proofrail status` | Show repository, branch, project type, config trust, and last run |
+| `proofrail history` | List saved runs, staleness, recurring failures, or `--compare` |
+| `proofrail report [id]` | Inspect or export evidence report (`--json`, `--format markdown\|html`, `--out <file>`) |
 | `proofrail explain [id]` | Deterministic explanation of findings (optional `--ai` with local Ollama) |
-| `proofrail config` | Validate and print resolved `.proofrail.yml` configuration |
-| `proofrail doctor` | Check local Node.js, Git, project tooling, and config health |
-
-## Exit Codes
-
-- `0` — Verification passed (or dry run completed)
-- `1` — One or more verification checks failed or timed out
-- `2` — Invalid or unreadable `.proofrail.yml` configuration
-- `3` — Blocking project policy violation
-- `4` — Blocking security finding detected
-- `5` — Untrusted project execution blocked (requires `--trust` or `trusted: true`)
-- `6` — Unexpected runtime error
-- `130` — Verification cancelled (`SIGINT`)
-
-## Honest Guarantees & Limitations
-
-- Proofrail **never fabricates verification results** and **never marks skipped or unavailable checks as passed**.
-- Passing checks provide evidence that configured commands exited with code `0` at verification time; they **do not guarantee bug-free software**.
-- Built-in security checks are **lightweight local heuristics**, not a complete security audit or commercial vulnerability database.
-- Local `.proofrail/reports/*.json` reports include a SHA-256 working-tree fingerprint to detect drift, but unsigned local reports are **not tamper-proof**.
+| `proofrail config` | Validate and print resolved `.proofrail.yml` |
+| `proofrail doctor` | Check Node.js, Git, tooling, and configuration health |
 
 ## Documentation
 
-- [ARCHITECTURE.md](./ARCHITECTURE.md)
-- [ROADMAP.md](./ROADMAP.md)
-- [CONTRIBUTING.md](./CONTRIBUTING.md)
-- [BUSINESS.md](./BUSINESS.md)
-- [SECURITY.md](./SECURITY.md)
-- [AGENTS.md](./AGENTS.md)
-- [docs/DEPENDENCIES.md](./docs/DEPENDENCIES.md)
-- [CHANGELOG.md](./CHANGELOG.md)
+- [docs/AGENT_INTEGRATION.md](./docs/AGENT_INTEGRATION.md) — Reusable `AGENTS.md` template for coding agents
+- [docs/GITHUB_ACTIONS.md](./docs/GITHUB_ACTIONS.md) — PR verification gate guide
+- [docs/RELEASING.md](./docs/RELEASING.md) — npm Trusted Publishing & release process
+- [ARCHITECTURE.md](./ARCHITECTURE.md) · [CONTRIBUTING.md](./CONTRIBUTING.md) · [SECURITY.md](./SECURITY.md) · [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
+
+## Honest Guarantees
+
+- Proofrail never fabricates verification results and never counts skipped or unavailable checks as passed.
+- Passing checks provide evidence of exit code `0` at verification time; they do not guarantee bug-free software.
+- Built-in security checks are lightweight local heuristics, not a complete security audit.
+- Unsigned local reports use SHA-256 fingerprints to detect drift and are not cryptographically tamper-proof.
 
 ## License
 
-Proposed license: **MIT** (see [LICENSE](./LICENSE)). Final licensing is subject to founder confirmation prior to public release.
+Proposed license: **MIT** (see [LICENSE](./LICENSE)).
