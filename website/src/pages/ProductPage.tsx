@@ -1,0 +1,156 @@
+import { Link } from 'react-router-dom';
+import { CodeBlock } from '../components/CodeBlock';
+import { WorkflowDiagram } from '../components/WorkflowDiagram';
+import { usePageTitle } from '../hooks/usePageTitle';
+
+const CAPABILITY_MATRIX = [
+  {
+    area: 'Git repository & diff intelligence',
+    status: 'Implemented',
+    details: 'Staged, unstaged, untracked, renames, deletions, base-ref diffs, detached HEAD, empty repos, non-Git fallback.',
+  },
+  {
+    area: 'JS / TS project & monorepo detection',
+    status: 'Implemented',
+    details: 'npm, pnpm, Yarn, Bun lockfiles, workspaces, Vitest/Jest/ESLint/Biome/Prettier/TypeScript script discovery.',
+  },
+  {
+    area: 'Independent verification engine',
+    status: 'Implemented',
+    details: 'Real exit codes, timeouts, SIGINT cancellation, sequential/parallel modes, explicit trust gate, no shell interpolation.',
+  },
+  {
+    area: 'Deterministic change-risk analysis',
+    status: 'Implemented',
+    details: '13 offline heuristic risk categories including auth, migrations, payments, CI/CD, deleted tests, and destructive ops.',
+  },
+  {
+    area: 'Local security heuristics & redaction',
+    status: 'Implemented',
+    details: 'Secret pattern detection, .env checks, suspicious lifecycle scripts, unsafe code patterns, automatic redaction.',
+  },
+  {
+    area: 'Zod-validated .proofrail.yml policies',
+    status: 'Implemented',
+    details: 'Path-specific required checks, severity thresholds, custom checks, and ignore globs.',
+  },
+  {
+    area: 'Evidence reports & local history',
+    status: 'Implemented',
+    details: 'Schema-versioned JSON in .proofrail/reports/, SHA-256 drift fingerprints, staleness detection, run comparison, retention.',
+  },
+  {
+    area: 'Optional local Ollama explanations',
+    status: 'Implemented',
+    details: 'Advisory-only local explanations via proofrail explain --ai; falls back cleanly to deterministic explainer.',
+  },
+  {
+    area: 'Python, Rust, and Go adapters',
+    status: 'Planned (Phase 2)',
+    details: 'GenericAdapter currently recognizes these repos and supports them via customChecks until dedicated adapters ship.',
+  },
+  {
+    area: 'Team dashboards & signed attestations',
+    status: 'Planned (Phase 3)',
+    details: 'Shared org policies, centralized history, and signed CI attestations planned after community validation.',
+  },
+] as const;
+
+export function ProductPage() {
+  usePageTitle('Product');
+
+  return (
+    <section className="section" style={{ borderTop: 'none', paddingTop: 48 }}>
+      <div className="container">
+        <div className="eyebrow">Product Overview</div>
+        <h1 className="h1" style={{ fontSize: 'clamp(2rem, 3.8vw, 2.9rem)' }}>
+          An independent verification layer for modern codebases
+        </h1>
+        <p className="lead">
+          AI coding agents optimize for generating changes quickly. Proofrail optimizes for
+          proving whether those changes actually build, pass tests, respect repository policies,
+          and avoid obvious security or risk regressions.
+        </p>
+
+        <div style={{ marginTop: 36 }}>
+          <WorkflowDiagram />
+        </div>
+
+        <div style={{ marginTop: 48 }}>
+          <h2 className="h2" style={{ marginBottom: 16 }}>
+            Implemented vs. Planned Capabilities
+          </h2>
+          <p className="muted" style={{ marginBottom: 20 }}>
+            Derived directly from the current Phase 1 CLI source code. We never present unreleased
+            features as available today.
+          </p>
+
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Capability</th>
+                  <th>Status</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {CAPABILITY_MATRIX.map((row) => (
+                  <tr key={row.area}>
+                    <td style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{row.area}</td>
+                    <td>
+                      <span
+                        className={`badge ${row.status === 'Implemented' ? 'badge-implemented' : 'badge-planned'}`}
+                      >
+                        {row.status}
+                      </span>
+                    </td>
+                    <td className="muted">{row.details}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="grid-2" style={{ marginTop: 48, alignItems: 'start' }}>
+          <div className="panel">
+            <div className="eyebrow">Policy Example</div>
+            <h3 className="h3" style={{ marginBottom: 12 }}>
+              Encode team standards in .proofrail.yml
+            </h3>
+            <p className="muted" style={{ fontSize: '0.92rem', marginBottom: 16 }}>
+              Require specific checks whenever sensitive paths change. If a required check is
+              skipped, unavailable, or fails, Proofrail flags a policy violation and exits with a
+              dedicated non-zero exit code.
+            </p>
+            <Link to="/docs" className="btn btn-secondary btn-sm">
+              Read Configuration Docs
+            </Link>
+          </div>
+
+          <CodeBlock
+            title=".proofrail.yml"
+            code={`version: 1
+trusted: true
+policies:
+  - name: Authentication changes
+    paths:
+      - "src/auth/**"
+    require:
+      - tests
+      - typecheck
+    severity: high
+  - name: Dependency changes
+    paths:
+      - "package.json"
+      - "package-lock.json"
+    require:
+      - build
+    severity: medium`}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}

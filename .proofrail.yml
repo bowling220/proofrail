@@ -1,0 +1,61 @@
+# Proofrail self-verification configuration
+version: 1
+trusted: false
+verification:
+  tests: true
+  typecheck: true
+  lint: true
+  build: true
+  format: false
+execution:
+  timeout: 300
+  parallel: false
+  maxConcurrency: 4
+ignore:
+  - ".proofrail/**"
+  - "dist/**"
+  - "node_modules/**"
+  - "examples/**"
+policies:
+  - name: Verification engine and process runner changes
+    paths:
+      - "src/verification/**"
+      - "src/utils/process.ts"
+    require:
+      - tests
+      - typecheck
+      - lint
+    severity: high
+  - name: Security and policy changes
+    paths:
+      - "src/security/**"
+      - "src/policies/**"
+    require:
+      - tests
+      - typecheck
+    severity: high
+  - name: Dependency changes
+    paths:
+      - "package.json"
+      - "package-lock.json"
+    require:
+      - build
+      - tests
+    severity: medium
+security:
+  detectSecrets: true
+  redactSecrets: true
+  failOnSeverity: high
+  allowlistPaths:
+    - "tests/**"
+    - "examples/**"
+    - "src/security/security-scanner.ts"
+    - "src/risk/risk-analyzer.ts"
+thresholds:
+  failOnPolicySeverity: medium
+reports:
+  format: json
+  saveHistory: true
+  retentionLimit: 50
+ai:
+  provider: none

@@ -1,0 +1,11 @@
+{
+  "name": "proofrail-broken-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/auth.test.mjs",
+    "lint": "node -e \"console.error('Lint error: unused variable in src/auth/login.mjs'); process.exit(1)\"",
+    "build": "node -e \"console.log('Build ok')\""
+  }
+}

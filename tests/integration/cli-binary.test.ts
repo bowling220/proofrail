@@ -1,0 +1,101 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { EXIT_CODES } from '../../src/core/exit-codes.js';
+import { runProcess } from '../../src/utils/process.js';
+
+const CLI_TS = resolve(process.cwd(), 'src', 'cli', 'index.ts');
+const TSX_CLI = resolve(process.cwd(), 'node_modules', 'tsx', 'dist', 'cli.mjs');
+
+const tempDirs: string[] = [];
+
+function createTempDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'proofrail-cli-'));
+  tempDirs.push(dir);
+  return dir;
+}
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    rmSync(tempDirs.pop()!, { recursive: true, force: true });
+  }
+});
+
+async function runCli(args: string[], cwd: string, env?: NodeJS.ProcessEnv) {
+  return runProcess({
+    executable: process.execPath,
+    args: [TSX_CLI, CLI_TS, ...args],
+    cwd,
+    env: { ...env, NO_COLOR: '1' },
+    timeoutMs: 15000,
+  });
+}
+
+describe('CLI binary non-interactive execution and exit codes', () => {
+  it('prints version and help cleanly', async () => {
+    const dir = createTempDir();
+    const ver = await runCli(['--version'], dir);
+    expect(ver.exitCode).toBe(0);
+    expect(ver.stdout.trim()).toMatch(/^\d+\.\d+\.\d+/);
+
+    const help = await runCli(['--help'], dir);
+    expect(help.exitCode).toBe(0);
+    expect(help.stdout).toContain('proofrail');
+    expect(help.stdout).toContain('check');
+  });
+
+  it('returns exit code 5 for untrusted project and exit code 2 for invalid config', async () => {
+    const dir = createTempDir();
+    writeFileSync(
+      join(dir, 'package.json'),
+      JSON.stringify({ name: 'cli-test', scripts: { test: 'node -e "process.exit(0)"' } }),
+    );
+
+    const untrusted = await runCli(['check', '--json'], dir);
+    expect(untrusted.exitCode).toBe(EXIT_CODES.UNTRUSTED_EXECUTION);
+    const parsed = JSON.parse(untrusted.stdout) as { overallStatus: string };
+    expect(parsed.overallStatus).toBe('incomplete');
+
+    // Dry run succeeds with exit 0
+    const dry = await runCli(['check', '--dry-run', '--json'], dir);
+    expect(dry.exitCode).toBe(EXIT_CODES.SUCCESS);
+    expect(JSON.parse(dry.stdout).overallStatus).toBe('dry_run');
+
+    // Invalid config returns exit 2
+    writeFileSync(join(dir, '.proofrail.yml'), 'version: 999\n');
+    const badCfg = await runCli(['check', '--json'], dir);
+    expect(badCfg.exitCode).toBe(EXIT_CODES.CONFIG_ERROR);
+  });
+
+  it('runs init, status, doctor, check --trust, report, history, and explain non-interactively', async () => {
+    const dir = createTempDir();
+    writeFileSync(
+      join(dir, 'package.json'),
+      JSON.stringify({ name: 'cli-flow', scripts: { test: 'node -e "console.log(\'ok\')"' } }),
+    );
+
+    const initRes = await runCli(['init', '--trust', '--yes'], dir);
+    expect(initRes.exitCode).toBe(0);
+
+    const doctorRes = await runCli(['doctor', '--json'], dir);
+    expect(doctorRes.exitCode).toBe(0);
+    expect(JSON.parse(doctorRes.stdout).configTrusted).toBe(true);
+
+    const checkRes = await runCli(['check', '--plain'], dir);
+    expect(checkRes.exitCode).toBe(0);
+    expect(checkRes.stdout).toContain('[PASSED]');
+
+    const reportRes = await runCli(['report', '--json'], dir);
+    expect(reportRes.exitCode).toBe(0);
+    expect(JSON.parse(reportRes.stdout).overallStatus).toBe('passed');
+
+    const historyRes = await runCli(['history', '--json'], dir);
+    expect(historyRes.exitCode).toBe(0);
+    expect(JSON.parse(historyRes.stdout).entries).toHaveLength(1);
+
+    const explainRes = await runCli(['explain', '--plain'], dir);
+    expect(explainRes.exitCode).toBe(0);
+    expect(explainRes.stdout).toContain('PROOFRAIL EXPLANATION');
+  });
+});

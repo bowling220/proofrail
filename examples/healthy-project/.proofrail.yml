@@ -1,0 +1,10 @@
+version: 1
+trusted: true
+verification:
+  tests: true
+  typecheck: false
+  lint: false
+  build: true
+reports:
+  format: json
+  saveHistory: true
