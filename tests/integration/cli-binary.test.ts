@@ -109,5 +109,13 @@ describe('CLI binary non-interactive execution and exit codes', () => {
     const ciRes = await runCli(['ci', 'init'], dir);
     expect(ciRes.exitCode).toBe(0);
     expect(ciRes.stdout).toContain('Created GitHub Actions workflow');
+
+    const sarifRes = await runCli(['report', '--format', 'sarif'], dir);
+    expect(sarifRes.exitCode).toBe(0);
+    expect(JSON.parse(sarifRes.stdout).version).toBe('2.1.0');
+
+    const quietRes = await runCli(['check', '--quiet'], dir);
+    expect(quietRes.exitCode).toBe(0);
+    expect(quietRes.stdout.trim()).toMatch(/^\[PASSED\]/);
   });
 });

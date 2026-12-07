@@ -1,6 +1,6 @@
 {
   "name": "proofrail",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "description": "Independent local-first CLI verification layer for code changes made by AI coding agents and human developers. Trust the evidence, not the agent.",
   "author": "Proofrail Contributors",
   "homepage": "https://bowling220.github.io/proofrail/",

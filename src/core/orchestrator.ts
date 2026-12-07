@@ -1,5 +1,7 @@
+import { join } from 'node:path';
 import type {
   ChangeScope,
+  CheckCommand,
   CheckResult,
   EvidenceReport,
   GitRepositoryState,
@@ -27,6 +29,7 @@ export interface VerificationRunOptions {
   cwd: string;
   scope?: ChangeScope;
   baseRef?: string;
+  affected?: boolean;
   dryRun?: boolean;
   trust?: boolean;
   parallel?: boolean;
@@ -82,7 +85,29 @@ export async function runVerification(
     diffText,
   });
   const securityFindings = runSecurityChecks(rootDir, filteredChanges, config.security);
-  const plan = buildVerificationPlan(rootDir, discoveredChecks, config);
+
+  // Workspace-scoped execution when --affected is requested in a monorepo
+  let effectiveDiscoveredChecks: CheckCommand[] = discoveredChecks;
+  const affectedWorkspaces = testPlan.affectedWorkspaces ?? [];
+  if (options.affected && project.workspaces.length > 0 && affectedWorkspaces.length > 0) {
+    const wsChecks: CheckCommand[] = [];
+    for (const wsPath of affectedWorkspaces) {
+      const wsMeta = project.workspaces.find((w) => w.path === wsPath);
+      const wsResult = detectProjectAndChecks(join(rootDir, wsPath));
+      for (const chk of wsResult.discoveredChecks) {
+        wsChecks.push({
+          ...chk,
+          id: `${wsMeta?.name ?? wsPath}::${chk.id}`,
+          name: `[${wsMeta?.name ?? wsPath}] ${chk.name}`,
+        });
+      }
+    }
+    if (wsChecks.length > 0) {
+      effectiveDiscoveredChecks = wsChecks;
+    }
+  }
+
+  const plan = buildVerificationPlan(rootDir, effectiveDiscoveredChecks, config);
 
   const warnings: string[] = [...git.warnings, ...project.warnings, ...testPlan.notes];
 

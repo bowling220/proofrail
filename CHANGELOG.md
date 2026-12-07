@@ -4,6 +4,14 @@ All notable changes to Proofrail will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.0-beta.2] - SARIF 2.1.0, Git Pre-Commit Hooks, Monorepo `--affected` & `--quiet`
+
+### Added
+- **SARIF 2.1.0 export (`--format sarif`)**: Export security findings, risk findings, policy violations, and failed checks as valid SARIF 2.1.0 JSON for GitHub Code Scanning and IDE integrations.
+- **Git pre-commit hook helper (`proofrail hook install` / `proofrail hook uninstall`)**: Safely installs a Proofrail-managed `.git/hooks/pre-commit` hook running `proofrail check --staged --trust --quiet` without clobbering existing user hooks.
+- **Monorepo workspace-scoped checks (`proofrail check --affected`)**: Detects affected workspace packages and executes only the checks inside changed workspaces.
+- **Single-line compact output (`proofrail check --quiet`)**: Crisp one-line status verdict ideal for Git hooks and AI coding agents.
+
 ## [0.1.0-beta.1] - Phase 2 Public Beta Preparation
 
 ### Added

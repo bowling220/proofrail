@@ -204,4 +204,46 @@ policies:
     writeFileSync(join(dir, '.proofrail.yml'), 'version: 99\nexecution:\n  timeout: -5\n');
     await expect(runVerification({ cwd: dir, dryRun: true })).rejects.toThrow(ConfigValidationError);
   });
+
+  it('runs only affected workspace checks when --affected is enabled in a monorepo', async () => {
+    const dir = createTempDir('proofrail-mono-');
+    initGitRepo(dir);
+    mkdirSync(join(dir, 'packages', 'api'), { recursive: true });
+    mkdirSync(join(dir, 'packages', 'web'), { recursive: true });
+
+    writeFileSync(
+      join(dir, 'package.json'),
+      JSON.stringify({
+        name: 'mono-root',
+        workspaces: ['packages/*'],
+        scripts: { test: 'node -e "process.exit(1)"' },
+      }),
+    );
+    writeFileSync(
+      join(dir, 'packages', 'api', 'package.json'),
+      JSON.stringify({
+        name: '@mono/api',
+        scripts: { test: 'node -e "console.log(\'api ok\')"' },
+      }),
+    );
+    writeFileSync(
+      join(dir, 'packages', 'web', 'package.json'),
+      JSON.stringify({
+        name: '@mono/web',
+        scripts: { test: 'node -e "process.exit(1)"' },
+      }),
+    );
+    writeFileSync(join(dir, 'packages', 'api', 'index.js'), 'export const v = 1;\n');
+    writeFileSync(join(dir, '.proofrail.yml'), 'version: 1\ntrusted: true\n');
+    git(dir, ['add', '.']);
+    git(dir, ['commit', '-m', 'init mono']);
+
+    // Modify only packages/api
+    writeFileSync(join(dir, 'packages', 'api', 'index.js'), 'export const v = 2;\n');
+
+    const outcome = await runVerification({ cwd: dir, affected: true });
+    expect(outcome.exitCode).toBe(EXIT_CODES.SUCCESS);
+    expect(outcome.report.checks).toHaveLength(1);
+    expect(outcome.report.checks[0]?.name).toContain('@mono/api');
+  });
 });

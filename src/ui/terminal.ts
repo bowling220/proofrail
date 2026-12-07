@@ -139,6 +139,20 @@ export function renderHomeScreen(input: {
   return lines.join('\n');
 }
 
+export function renderQuietSummary(report: EvidenceReport): string {
+  const status = `[${report.overallStatus.toUpperCase()}]`;
+  const counts = `${report.summary.passed} pass, ${report.summary.failed + report.summary.timedOut} fail, ${report.summary.skipped} skip`;
+  const extras: string[] = [];
+  if (report.securityFindings.length > 0) {
+    extras.push(`${report.securityFindings.length} sec`);
+  }
+  if (report.policyViolations.length > 0) {
+    extras.push(`${report.policyViolations.length} policy`);
+  }
+  const extraStr = extras.length > 0 ? ` | ${extras.join(', ')}` : '';
+  return `${status} ${report.repository.name} | ${counts}${extraStr} | ${formatDuration(report.summary.totalDurationMs)} | ${report.reportId}`;
+}
+
 export function renderEvidenceReport(
   report: EvidenceReport,
   options: RenderOptions = {},

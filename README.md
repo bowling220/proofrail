@@ -7,7 +7,8 @@ Proofrail is an independent, local-first, open-source command-line tool that ver
 
 - **Website:** https://bowling220.github.io/proofrail/
 - **Repository:** https://github.com/bowling220/proofrail
-- **Current Version:** `0.1.0-beta.1` (Public Beta)
+- **npm Package:** https://www.npmjs.com/package/proofrail
+- **Current Version:** `0.1.0-beta.2` (Public Beta)
 
 ## Key Capabilities
 
@@ -64,7 +65,8 @@ proofrail ci init            # Optional: generate GitHub Actions PR gate
 | --- | --- |
 | `proofrail` | Interactive home screen with quick start and repo status |
 | `proofrail init` | Guided project setup and `.proofrail.yml` generation |
-| `proofrail check` | Verify working-tree changes (`--staged`, `--all`, `--base <ref>`, `--dry-run`, `--trust`, `--json`, `--format markdown\|html`, `--out <file>`) |
+| `proofrail check` | Verify working-tree changes (`--staged`, `--all`, `--base <ref>`, `--affected`, `--dry-run`, `--trust`, `--quiet`, `--json`, `--format markdown\|html\|sarif`, `--out <file>`) |
+| `proofrail hook install` | Install non-destructive `.git/hooks/pre-commit` hook (`uninstall` to remove) |
 | `proofrail ci init` | Generate least-privilege `.github/workflows/proofrail.yml` |
 | `proofrail status` | Show repository, branch, project type, config trust, and last run |
 | `proofrail history` | List saved runs, staleness, recurring failures, or `--compare` |

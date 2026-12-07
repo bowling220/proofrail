@@ -11,7 +11,9 @@ import type { ChangeScope } from '../core/types.js';
 import { getProofrailVersion } from '../core/version.js';
 import { detectProjectAndChecks } from '../detection/project-detector.js';
 import { renderHtmlReport, renderMarkdownReport } from '../evidence/formatters.js';
+import { renderSarifReport } from '../evidence/sarif.js';
 import { inspectGitRepository } from '../git/git-client.js';
+import { installPreCommitHook, uninstallPreCommitHook } from '../git/hooks.js';
 import {
   compareReports,
   findRecurringFailures,
@@ -33,6 +35,7 @@ import {
   renderExplanation,
   renderHistoryList,
   renderHomeScreen,
+  renderQuietSummary,
 } from '../ui/terminal.js';
 import { fileExists, readTextFileSafe, writeFileAtomic } from '../utils/fs.js';
 import { computeWorkingTreeFingerprint } from '../utils/hash.js';
@@ -72,6 +75,7 @@ async function handleCheckCommand(opts: {
   staged?: boolean;
   all?: boolean;
   base?: string;
+  affected?: boolean;
   json?: boolean;
   format?: string;
   out?: string;
@@ -80,6 +84,7 @@ async function handleCheckCommand(opts: {
   parallel?: boolean;
   timeout?: string;
   plain?: boolean;
+  quiet?: boolean;
 }): Promise<number> {
   const cwd = process.cwd();
   let scope: ChangeScope = 'working-tree';
@@ -107,7 +112,8 @@ async function handleCheckCommand(opts: {
   };
   process.once('SIGINT', onSigInt);
 
-  const useSpinner = isInteractiveTerminal() && !opts.json && !opts.plain && process.env.NO_COLOR === undefined;
+  const useSpinner =
+    isInteractiveTerminal() && !opts.json && !opts.plain && !opts.quiet && process.env.NO_COLOR === undefined;
   const spinner = useSpinner ? ora({ text: 'Inspecting repository...', stream: process.stderr }) : null;
 
   try {
@@ -117,6 +123,7 @@ async function handleCheckCommand(opts: {
       cwd,
       scope,
       baseRef: opts.base,
+      affected: Boolean(opts.affected),
       dryRun: Boolean(opts.dryRun),
       trust: Boolean(opts.trust),
       parallel: opts.parallel ? true : undefined,
@@ -155,22 +162,26 @@ async function handleCheckCommand(opts: {
     let rendered: string;
     if (format === 'json') {
       rendered = JSON.stringify(outcome.report, null, 2);
+    } else if (format === 'sarif') {
+      rendered = renderSarifReport(outcome.report);
     } else if (format === 'markdown' || format === 'md') {
       rendered = renderMarkdownReport(outcome.report, { stale: false });
     } else if (format === 'html') {
       rendered = renderHtmlReport(outcome.report, { stale: false });
+    } else if (opts.quiet) {
+      rendered = renderQuietSummary(outcome.report);
     } else {
       rendered = renderEvidenceReport(outcome.report, { plain: opts.plain });
     }
 
     if (opts.out) {
       writeFileAtomic(opts.out, rendered + (rendered.endsWith('\n') ? '' : '\n'));
-      if (!opts.json) {
+      if (!opts.json && !opts.quiet) {
         console.log(`Exported ${format} report to: ${opts.out}`);
       }
     } else {
       console.log(rendered);
-      if (format === 'text' && outcome.savedReportPath) {
+      if (format === 'text' && !opts.quiet && outcome.savedReportPath) {
         console.log(`Saved evidence report: ${outcome.savedReportPath}`);
       }
     }
@@ -441,6 +452,8 @@ async function handleReportCommand(
   let rendered: string;
   if (format === 'json') {
     rendered = JSON.stringify(report, null, 2);
+  } else if (format === 'sarif') {
+    rendered = renderSarifReport(report);
   } else if (format === 'markdown' || format === 'md') {
     rendered = renderMarkdownReport(report, { stale });
   } else if (format === 'html') {
@@ -624,16 +637,53 @@ export function createCliProgram(): Command {
     .option('--staged', 'Inspect staged changes only')
     .option('--all', 'Run full verification across the repository')
     .option('--base <ref>', 'Diff changes against a base Git ref (e.g. main)')
+    .option('--affected', 'In monorepos, run checks scoped to affected workspace packages only')
     .option('--json', 'Output machine-readable JSON evidence report')
-    .option('--format <format>', 'Output format: text, json, markdown, or html', 'text')
+    .option('--format <format>', 'Output format: text, json, markdown, html, or sarif', 'text')
     .option('--out <file>', 'Write formatted report to a file path')
     .option('--dry-run', 'Preview planned checks, risks, and security findings without executing commands')
     .option('--trust', 'Explicitly approve executing discovered project commands for this run')
     .option('--parallel', 'Execute independent verification checks in parallel')
     .option('--timeout <seconds>', 'Override per-check command timeout in seconds')
     .option('--plain', 'Plain-text output without colors or spinners')
+    .option('-q, --quiet', 'Single-line compact summary output')
     .action(async (opts) => {
       process.exitCode = await handleCheckCommand(opts);
+    });
+
+  const hookCmd = program
+    .command('hook')
+    .description('Manage optional local Git hooks for Proofrail');
+
+  hookCmd
+    .command('install')
+    .description('Install a non-destructive pre-commit hook (.git/hooks/pre-commit)')
+    .option('-f, --force', 'Overwrite an existing non-Proofrail pre-commit hook')
+    .action(async (opts: { force?: boolean }) => {
+      const git = await inspectGitRepository(process.cwd());
+      const res = installPreCommitHook(git.repoRoot, { force: Boolean(opts.force) });
+      if (res.ok) {
+        console.log(res.message);
+        process.exitCode = EXIT_CODES.SUCCESS;
+      } else {
+        console.error(res.message);
+        process.exitCode = EXIT_CODES.RUNTIME_ERROR;
+      }
+    });
+
+  hookCmd
+    .command('uninstall')
+    .description('Remove the Proofrail-managed pre-commit hook')
+    .action(async () => {
+      const git = await inspectGitRepository(process.cwd());
+      const res = uninstallPreCommitHook(git.repoRoot);
+      if (res.ok) {
+        console.log(res.message);
+        process.exitCode = EXIT_CODES.SUCCESS;
+      } else {
+        console.error(res.message);
+        process.exitCode = EXIT_CODES.RUNTIME_ERROR;
+      }
     });
 
   const ciCmd = program
@@ -673,7 +723,7 @@ export function createCliProgram(): Command {
     .command('report [id]')
     .description('Display or export a saved verification evidence report (defaults to latest)')
     .option('--json', 'Output raw JSON report')
-    .option('--format <format>', 'Output format: text, json, markdown, or html', 'text')
+    .option('--format <format>', 'Output format: text, json, markdown, html, or sarif', 'text')
     .option('--out <file>', 'Write formatted report to a file path')
     .option('--plain', 'Plain-text output')
     .action(async (id: string | undefined, opts) => {
