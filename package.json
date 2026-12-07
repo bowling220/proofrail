@@ -32,7 +32,7 @@
     "node": ">=22.0.0"
   },
   "bin": {
-    "proofrail": "./dist/cli/index.js"
+    "proofrail": "dist/cli/index.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
