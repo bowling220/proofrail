@@ -7,14 +7,14 @@ export function AboutPage() {
   return (
     <section className="section" style={{ borderTop: 'none', paddingTop: 48 }}>
       <div className="container">
-        <div className="eyebrow">About Proofrail</div>
+        <div className="eyebrow">About ProofVow</div>
         <h1 className="h1" style={{ fontSize: 'clamp(2rem, 3.8vw, 2.9rem)' }}>
           Trust the evidence, not the agent.
         </h1>
         <p className="lead">
-          Proofrail started from a simple observation: AI coding agents are getting dramatically
-          faster at generating code, while engineering teams still need independent, local,
-          reproducible proof that changes actually work and respect repository boundaries.
+          ProofVow&apos;s mission is to bring independent verification and accountability to
+          AI-assisted software development—running real checks against exact Git snapshots,
+          detecting policy and test tampering, and producing structured local evidence.
         </p>
 
         <div className="grid-2" style={{ marginTop: 36 }}>

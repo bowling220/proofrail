@@ -1,0 +1,10 @@
+# Run `proofvow check --trust` (or `proofvow trust`) to execute checks in this example
+version: 1
+verification:
+  tests: true
+  typecheck: false
+  lint: false
+  build: true
+reports:
+  format: json
+  saveHistory: true

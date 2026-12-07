@@ -25,18 +25,29 @@ export function renderMarkdownReport(
     options.stale === undefined ? 'Recorded at verification time' : options.stale ? 'STALE (repo changed since run)' : 'CURRENT';
   const lines: string[] = [];
 
-  lines.push(`# Proofrail Verification Report`);
+  lines.push(`# ProofVow Verification Report`);
   lines.push('');
   lines.push(`- **Overall Status:** \`${report.overallStatus.toUpperCase()}\``);
   lines.push(`- **Report ID:** \`${report.reportId}\``);
-  lines.push(`- **Proofrail Version:** \`${report.proofrailVersion}\``);
+  lines.push(`- **ProofVow Version:** \`${report.proofvowVersion}\``);
   lines.push(`- **Timestamp:** ${report.timestamp}`);
   lines.push(`- **Evidence Freshness:** ${freshness}`);
+  lines.push(`- **Snapshot:** \`${report.snapshot.kind}\` (backend: \`${report.snapshot.executionBackend}\`, mutated during run: \`${report.snapshot.mutatedDuringRun}\`)`);
+  lines.push(`- **Attestation:** \`${report.attestation.trustLevel}\` (stored: \`${report.attestation.storageLocation}\`)`);
   lines.push(`- **Repository:** ${report.repository.name} (branch: \`${report.repository.branch ?? 'n/a'}\`, commit: \`${report.repository.shortCommitHash ?? 'none'}\`, scope: \`${report.repository.scope}\`)`);
   lines.push(`- **Project:** ${report.project.projectType} (${report.project.packageManager})`);
   lines.push(`- **Working-Tree Fingerprint:** \`sha256:${report.fingerprint.value}\``);
   lines.push(`- **Total Duration:** ${formatMs(report.summary.totalDurationMs)}`);
   lines.push('');
+
+  if (report.tamperFindings.length > 0) {
+    lines.push('## Verification Integrity / Tamper Findings');
+    lines.push('');
+    for (const t of report.tamperFindings) {
+      lines.push(`- **[${t.severity.toUpperCase()}] ${t.title}**: ${t.explanation}`);
+    }
+    lines.push('');
+  }
 
   lines.push('## Verified Command Execution (Factual Exit Codes)');
   lines.push('');
@@ -193,7 +204,7 @@ export function renderHtmlReport(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Proofrail Report — ${escapeHtml(report.repository.name)} (${escapeHtml(report.reportId)})</title>
+  <title>ProofVow Report — ${escapeHtml(report.repository.name)} (${escapeHtml(report.reportId)})</title>
   <style>
     body { margin: 0; background: #09090b; color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; padding: 32px 20px; }
     main { max-width: 960px; margin: 0 auto; }
@@ -212,7 +223,7 @@ export function renderHtmlReport(
 <body>
   <main>
     <header>
-      <h1>Proofrail Verification Report</h1>
+      <h1>ProofVow Verification Report</h1>
       <span class="status">${escapeHtml(report.overallStatus.toUpperCase())}</span>
     </header>
     <div class="meta">

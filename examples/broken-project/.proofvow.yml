@@ -1,0 +1,21 @@
+# Deliberately broken example — run `proofvow check --trust` to observe real failure detection
+version: 1
+verification:
+  tests: true
+  typecheck: false
+  lint: true
+  build: true
+policies:
+  - name: Authentication changes
+    paths:
+      - "src/auth/**"
+    require:
+      - tests
+    severity: high
+security:
+  detectSecrets: true
+  redactSecrets: true
+  failOnSeverity: high
+reports:
+  format: json
+  saveHistory: true

@@ -3,18 +3,22 @@ import type {
   CheckCategory,
   CheckCommand,
   CheckResult,
-  ProofrailConfig,
+  ProofvowConfig,
 } from '../core/types.js';
 import { redactSecretsInText } from '../security/security-scanner.js';
 import { isPathInside } from '../utils/paths.js';
-import { isCommandAvailable, runProcess, tokenizeCommand } from '../utils/process.js';
+import {
+  createDefaultExecutionBackend,
+  tokenizeCommand,
+  type ExecutionBackend,
+} from '../utils/process.js';
 
 export interface PlannedVerification {
   commands: CheckCommand[];
   skipped: Array<{ id: string; name: string; category: CheckCategory; reason: string }>;
 }
 
-function isCategoryEnabled(category: CheckCategory, config: ProofrailConfig): boolean {
+function isCategoryEnabled(category: CheckCategory, config: ProofvowConfig): boolean {
   switch (category) {
     case 'tests':
     case 'unit-tests':
@@ -37,7 +41,7 @@ function isCategoryEnabled(category: CheckCategory, config: ProofrailConfig): bo
 export function buildVerificationPlan(
   rootDir: string,
   discoveredChecks: CheckCommand[],
-  config: ProofrailConfig,
+  config: ProofvowConfig,
 ): PlannedVerification {
   const commands: CheckCommand[] = [];
   const skipped: Array<{ id: string; name: string; category: CheckCategory; reason: string }> = [];
@@ -63,7 +67,6 @@ export function buildVerificationPlan(
     commands.push(check);
   }
 
-  // Add custom checks from .proofrail.yml
   for (let i = 0; i < config.customChecks.length; i++) {
     const custom = config.customChecks[i]!;
     const checkCwd = custom.cwd ? resolve(rootDir, custom.cwd) : rootDir;
@@ -72,7 +75,7 @@ export function buildVerificationPlan(
         id: `custom:${i}`,
         name: custom.name,
         category: custom.category ?? 'custom',
-        reason: `Rejected custom check working directory "${custom.cwd}" outside repository root.`,
+        reason: `Rejected custom check working directory "${custom.cwd}" escaping repository root (including via symlink).`,
       });
       continue;
     }
@@ -130,14 +133,16 @@ export interface ExecutionHooks {
 }
 
 export interface ExecutePlanOptions {
-  config: ProofrailConfig;
+  config: ProofvowConfig;
+  backend?: ExecutionBackend;
   signal?: AbortSignal;
   hooks?: ExecutionHooks;
 }
 
 async function executeSingleCheck(
   check: CheckCommand,
-  config: ProofrailConfig,
+  config: ProofvowConfig,
+  backend: ExecutionBackend,
   signal?: AbortSignal,
 ): Promise<CheckResult> {
   const startedAt = new Date().toISOString();
@@ -160,7 +165,7 @@ async function executeSingleCheck(
     };
   }
 
-  const available = await isCommandAvailable(check.executable, check.cwd);
+  const available = await backend.isAvailable(check.executable, check.cwd);
   if (!available) {
     return {
       id: check.id,
@@ -178,18 +183,19 @@ async function executeSingleCheck(
     };
   }
 
-  const runResult = await runProcess({
+  const runResult = await backend.run({
     executable: check.executable,
     args: check.args,
     cwd: check.cwd,
     timeoutMs: timeoutSec * 1000,
     signal,
+    sanitizeEnv: true,
   });
 
   const finishedAt = new Date().toISOString();
-  const redact = config.security.redactSecrets;
-  const stdout = redact ? redactSecretsInText(runResult.stdout) : runResult.stdout;
-  const stderr = redact ? redactSecretsInText(runResult.stderr) : runResult.stderr;
+  // Always redact secrets in captured output (repository config cannot disable redaction)
+  const stdout = redactSecretsInText(runResult.stdout);
+  const stderr = redactSecretsInText(runResult.stderr);
 
   if (runResult.cancelled) {
     return {
@@ -282,19 +288,19 @@ export async function executeVerificationPlan(
   options: ExecutePlanOptions,
 ): Promise<CheckResult[]> {
   const { config, signal, hooks } = options;
+  const backend = options.backend ?? createDefaultExecutionBackend();
   const results: CheckResult[] = [];
 
   if (!config.execution.parallel || plan.commands.length <= 1) {
     for (const check of plan.commands) {
       hooks?.onCheckStart?.(check);
-      const result = await executeSingleCheck(check, config, signal);
+      const result = await executeSingleCheck(check, config, backend, signal);
       results.push(result);
       hooks?.onCheckComplete?.(result);
     }
     return results;
   }
 
-  // Parallel execution with bounded concurrency
   const concurrency = Math.max(1, Math.min(config.execution.maxConcurrency, plan.commands.length));
   const orderedResults = new Array<CheckResult>(plan.commands.length);
   let nextIndex = 0;
@@ -307,7 +313,7 @@ export async function executeVerificationPlan(
       }
       const check = plan.commands[idx]!;
       hooks?.onCheckStart?.(check);
-      const result = await executeSingleCheck(check, config, signal);
+      const result = await executeSingleCheck(check, config, backend, signal);
       orderedResults[idx] = result;
       hooks?.onCheckComplete?.(result);
     }

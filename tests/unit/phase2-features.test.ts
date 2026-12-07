@@ -88,7 +88,7 @@ describe('Phase 2: Markdown/HTML report formatters & GitHub Actions generator', 
     });
 
     const md = renderMarkdownReport(report, { stale: false });
-    expect(md).toContain('# Proofrail Verification Report');
+    expect(md).toContain('# ProofVow Verification Report');
     expect(md).toContain('**Evidence Freshness:** CURRENT');
     expect(md).toContain('| `PASSED` | Test suite |');
 

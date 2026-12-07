@@ -143,6 +143,16 @@ export interface TestIntelligencePlan {
   notes: string[];
 }
 
+export interface TamperFinding {
+  id: string;
+  category: 'config-manipulation' | 'script-manipulation' | 'ci-manipulation' | 'test-manipulation' | 'source-mutation';
+  severity: 'medium' | 'high' | 'critical';
+  title: string;
+  explanation: string;
+  files: string[];
+  blocking: boolean;
+}
+
 export interface PolicyRuleConfig {
   name: string;
   paths: string[];
@@ -159,9 +169,13 @@ export interface CustomCheckConfig {
   cwd?: string;
 }
 
-export interface ProofrailConfig {
+export interface ProofvowConfig {
   version: 1;
-  trusted: boolean;
+  /**
+   * Ignored for authorization — repository files cannot grant execution trust.
+   * Preserved only as a parsed field so legacy .proofrail.yml files emit a clear warning instead of crashing.
+   */
+  trusted?: boolean;
   verification: {
     tests: boolean;
     typecheck: boolean;
@@ -186,18 +200,25 @@ export interface ProofrailConfig {
   };
   thresholds: {
     failOnPolicySeverity: RiskSeverity | 'none';
+    failOnRiskSeverity: RiskSeverity | 'none';
+    failOnIncomplete: boolean;
   };
   reports: {
-    format: 'json' | 'text' | 'markdown' | 'html';
+    format: 'json' | 'text' | 'markdown' | 'html' | 'sarif';
     saveHistory: boolean;
     retentionLimit: number;
+    storeInUserDir: boolean;
   };
   ai: {
     provider: 'none' | 'ollama';
     model?: string;
+    /** Ignored from repo config unless explicitly authorized in user-local settings. */
     endpoint?: string;
   };
 }
+
+/** @deprecated Use ProofvowConfig */
+export type ProofrailConfig = ProofvowConfig;
 
 export interface PolicyViolation {
   policyName: string;
@@ -210,8 +231,10 @@ export interface PolicyViolation {
 export type OverallStatus = 'passed' | 'failed' | 'incomplete' | 'dry_run';
 
 export interface EvidenceReport {
-  schemaVersion: '1.0.0';
+  schemaVersion: '1.1.0';
   reportId: string;
+  proofvowVersion: string;
+  /** @deprecated Alias kept for backward compatibility with 1.0.0 consumers */
   proofrailVersion: string;
   timestamp: string;
   repository: {
@@ -224,6 +247,15 @@ export interface EvidenceReport {
     shortCommitHash: string | null;
     scope: ChangeScope;
     baseRef?: string;
+  };
+  snapshot: {
+    kind: 'staged-index' | 'working-tree';
+    executionBackend: string;
+    preFingerprint: string;
+    postFingerprint: string;
+    mutatedDuringRun: boolean;
+    configFingerprint: string;
+    note: string;
   };
   project: {
     adapterId: string;
@@ -238,10 +270,17 @@ export interface EvidenceReport {
     fileCount: number;
     note: string;
   };
+  attestation: {
+    signed: boolean;
+    storageLocation: 'user-local' | 'repository-local';
+    trustLevel: 'local-unsigned' | 'locally-signed' | 'ci-oidc';
+    note: string;
+  };
   changedFiles: ChangedFile[];
   testPlan: TestIntelligencePlan;
   riskFindings: RiskFinding[];
   securityFindings: SecurityFinding[];
+  tamperFindings: TamperFinding[];
   checks: CheckResult[];
   policyViolations: PolicyViolation[];
   skippedChecks: Array<{ id: string; name: string; category: CheckCategory; reason: string }>;

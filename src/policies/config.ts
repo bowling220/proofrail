@@ -2,11 +2,12 @@ import { join } from 'node:path';
 import picomatch from 'picomatch';
 import YAML from 'yaml';
 import { z } from 'zod';
-import type { ChangedFile, ProofrailConfig } from '../core/types.js';
+import type { ChangedFile, ProofvowConfig } from '../core/types.js';
 import { fileExists, readTextFileSafe } from '../utils/fs.js';
 import { toPosixPath } from '../utils/paths.js';
 
-export const CONFIG_FILENAME = '.proofrail.yml';
+export const CONFIG_FILENAME = '.proofvow.yml';
+export const LEGACY_CONFIG_FILENAME = '.proofrail.yml';
 
 const RiskSeveritySchema = z.enum(['info', 'low', 'medium', 'high']);
 const SecuritySeveritySchema = z.enum(['low', 'medium', 'high', 'critical']);
@@ -38,9 +39,9 @@ const CustomCheckSchema = z.object({
   cwd: z.string().min(1).optional(),
 });
 
-export const ProofrailConfigSchema = z.object({
+export const ProofvowConfigSchema = z.object({
   version: z.literal(1).default(1),
-  trusted: z.boolean().default(false),
+  trusted: z.boolean().optional(),
   verification: z
     .object({
       tests: z.boolean().default(true),
@@ -57,7 +58,7 @@ export const ProofrailConfigSchema = z.object({
       maxConcurrency: z.number().int().min(1).max(16).default(4),
     })
     .prefault({}),
-  ignore: z.array(z.string()).default(['.proofrail/**', 'dist/**', 'node_modules/**']),
+  ignore: z.array(z.string()).default(['.proofvow/**', '.proofrail/**', 'dist/**', 'node_modules/**']),
   policies: z.array(PolicyRuleSchema).default([]),
   customChecks: z.array(CustomCheckSchema).default([]),
   security: z
@@ -72,13 +73,16 @@ export const ProofrailConfigSchema = z.object({
   thresholds: z
     .object({
       failOnPolicySeverity: z.union([RiskSeveritySchema, z.literal('none')]).default('medium'),
+      failOnRiskSeverity: z.union([RiskSeveritySchema, z.literal('none')]).default('none'),
+      failOnIncomplete: z.boolean().default(true),
     })
     .prefault({}),
   reports: z
     .object({
-      format: z.enum(['json', 'text', 'markdown', 'html']).default('json'),
+      format: z.enum(['json', 'text', 'markdown', 'html', 'sarif']).default('json'),
       saveHistory: z.boolean().default(true),
       retentionLimit: z.number().int().min(1).max(1000).default(50),
+      storeInUserDir: z.boolean().default(true),
     })
     .prefault({}),
   ai: z
@@ -90,6 +94,9 @@ export const ProofrailConfigSchema = z.object({
     .prefault({}),
 });
 
+/** @deprecated Use ProofvowConfigSchema */
+export const ProofrailConfigSchema = ProofvowConfigSchema;
+
 export class ConfigValidationError extends Error {
   readonly issues: string[];
 
@@ -100,11 +107,11 @@ export class ConfigValidationError extends Error {
   }
 }
 
-export function getDefaultConfig(): ProofrailConfig {
-  return ProofrailConfigSchema.parse({});
+export function getDefaultConfig(): ProofvowConfig {
+  return ProofvowConfigSchema.parse({});
 }
 
-export function parseConfigYaml(rawYaml: string, sourceLabel = CONFIG_FILENAME): ProofrailConfig {
+export function parseConfigYaml(rawYaml: string, sourceLabel = CONFIG_FILENAME): ProofvowConfig {
   let parsed: unknown;
   try {
     parsed = YAML.parse(rawYaml);
@@ -117,14 +124,14 @@ export function parseConfigYaml(rawYaml: string, sourceLabel = CONFIG_FILENAME):
     return getDefaultConfig();
   }
 
-  const result = ProofrailConfigSchema.safeParse(parsed);
+  const result = ProofvowConfigSchema.safeParse(parsed);
   if (!result.success) {
     const issues = result.error.issues.map((issue) => {
       const path = issue.path.length > 0 ? issue.path.join('.') : '(root)';
       return `${path}: ${issue.message}`;
     });
     throw new ConfigValidationError(
-      `Invalid Proofrail configuration in ${sourceLabel}:\n  - ${issues.join('\n  - ')}`,
+      `Invalid ProofVow configuration in ${sourceLabel}:\n  - ${issues.join('\n  - ')}`,
       issues,
     );
   }
@@ -133,32 +140,69 @@ export function parseConfigYaml(rawYaml: string, sourceLabel = CONFIG_FILENAME):
 }
 
 export interface LoadedConfigResult {
-  config: ProofrailConfig;
+  config: ProofvowConfig;
   configPath: string;
+  rawText: string | null;
   exists: boolean;
+  isLegacyProofrail: boolean;
+  warnings: string[];
 }
 
 export function loadProjectConfig(rootDir: string): LoadedConfigResult {
-  const configPath = join(rootDir, CONFIG_FILENAME);
-  if (!fileExists(configPath)) {
+  const primaryPath = join(rootDir, CONFIG_FILENAME);
+  const legacyPath = join(rootDir, LEGACY_CONFIG_FILENAME);
+  const warnings: string[] = [];
+
+  let chosenPath = primaryPath;
+  let isLegacyProofrail = false;
+
+  if (fileExists(primaryPath)) {
+    chosenPath = primaryPath;
+  } else if (fileExists(legacyPath)) {
+    chosenPath = legacyPath;
+    isLegacyProofrail = true;
+    warnings.push(
+      `Loaded legacy ${LEGACY_CONFIG_FILENAME}. Rename to ${CONFIG_FILENAME} when ready (see MIGRATION.md).`,
+    );
+  } else {
     return {
       config: getDefaultConfig(),
-      configPath,
+      configPath: primaryPath,
+      rawText: null,
       exists: false,
+      isLegacyProofrail: false,
+      warnings,
     };
   }
 
-  const raw = readTextFileSafe(configPath);
+  const raw = readTextFileSafe(chosenPath);
   if (raw === null) {
-    throw new ConfigValidationError(`Unable to read configuration file at ${configPath}`, [
+    throw new ConfigValidationError(`Unable to read configuration file at ${chosenPath}`, [
       'File could not be read as UTF-8 text.',
     ]);
   }
 
+  const config = parseConfigYaml(raw, chosenPath);
+
+  if (config.trusted === true) {
+    warnings.push(
+      `Security notice: "trusted: true" inside ${isLegacyProofrail ? LEGACY_CONFIG_FILENAME : CONFIG_FILENAME} is ignored. Execution trust is managed exclusively in your user-local trust store ("proofvow trust" or --trust).`,
+    );
+  }
+
+  if (config.ai.endpoint) {
+    warnings.push(
+      `Security notice: "ai.endpoint" inside repository configuration is ignored unless explicitly approved in user-local settings.`,
+    );
+  }
+
   return {
-    config: parseConfigYaml(raw, configPath),
-    configPath,
+    config,
+    configPath: chosenPath,
+    rawText: raw,
     exists: true,
+    isLegacyProofrail,
+    warnings,
   };
 }
 
@@ -173,10 +217,9 @@ export function filterIgnoredFiles(files: ChangedFile[], ignorePatterns: string[
   });
 }
 
-export function generateDefaultConfigYaml(options: { trusted?: boolean } = {}): string {
+export function generateDefaultConfigYaml(): string {
   const doc = {
     version: 1,
-    trusted: options.trusted ?? false,
     verification: {
       tests: true,
       typecheck: true,
@@ -189,7 +232,7 @@ export function generateDefaultConfigYaml(options: { trusted?: boolean } = {}): 
       parallel: false,
       maxConcurrency: 4,
     },
-    ignore: ['.proofrail/**', 'dist/**', 'node_modules/**'],
+    ignore: ['.proofvow/**', '.proofrail/**', 'dist/**', 'node_modules/**'],
     policies: [
       {
         name: 'Authentication changes',
@@ -213,16 +256,19 @@ export function generateDefaultConfigYaml(options: { trusted?: boolean } = {}): 
     },
     thresholds: {
       failOnPolicySeverity: 'medium',
+      failOnRiskSeverity: 'none',
+      failOnIncomplete: true,
     },
     reports: {
       format: 'json',
       saveHistory: true,
       retentionLimit: 50,
+      storeInUserDir: true,
     },
     ai: {
       provider: 'none',
     },
   };
 
-  return `# Proofrail configuration (https://github.com/bowling220/proofrail)\n# Set trusted: true once you have reviewed this repository's scripts.\n${YAML.stringify(doc)}`;
+  return `# ProofVow configuration\n# Note: Execution trust is stored outside this repository ("proofvow trust" or --trust).\n${YAML.stringify(doc)}`;
 }

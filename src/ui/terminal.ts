@@ -75,7 +75,7 @@ export function renderHomeScreen(input: {
   const lines: string[] = [];
 
   lines.push('');
-  lines.push(c.bold.cyan(`PROOFRAIL v${input.version}`) + c.dim('  —  Trust the evidence, not the agent.'));
+  lines.push(c.bold.cyan(`PROOFVOW v${input.version}`) + c.dim('  —  Trust the evidence, not the agent.'));
   lines.push(c.dim('='.repeat(64)));
   lines.push(`Repository    : ${c.bold(input.project.name)} (${input.project.rootDir})`);
   lines.push(
@@ -97,9 +97,9 @@ export function renderHomeScreen(input: {
     `Configuration : ${
       input.configExists
         ? input.configTrusted
-          ? '.proofrail.yml found [TRUSTED]'
-          : '.proofrail.yml found [UNTRUSTED — pass --trust or set trusted: true]'
-        : 'Not initialized (run "proofrail init")'
+          ? '.proofvow.yml found [TRUSTED in user-local trust store]'
+          : '.proofvow.yml found [UNTRUSTED — run "proofvow trust" or pass --trust]'
+        : 'Not initialized (run "proofvow init")'
     }`,
   );
 
@@ -115,25 +115,27 @@ export function renderHomeScreen(input: {
   lines.push(c.dim('-'.repeat(64)));
   if (!input.configExists) {
     lines.push(c.bold('Quick Start (60 seconds):'));
-    lines.push('  1. Run "proofrail init" to inspect your project and create .proofrail.yml');
-    lines.push('  2. Run "proofrail check --dry-run" to preview discovered checks and risks');
-    lines.push('  3. Run "proofrail check --trust" to verify your changes with real exit codes');
+    lines.push('  1. Run "proofvow init" to inspect your project and create .proofvow.yml');
+    lines.push('  2. Run "proofvow trust" to approve commands in your user-local trust store');
+    lines.push('  3. Run "proofvow check" to verify your changes with real exit codes');
     lines.push('');
   }
   lines.push(c.bold('Available actions:'));
-  lines.push('  proofrail check                   Verify working-tree changes');
-  lines.push('  proofrail check --staged          Verify staged changes');
-  lines.push('  proofrail check --all             Run full repository verification');
-  lines.push('  proofrail check --dry-run         Preview plan without running commands');
-  lines.push('  proofrail init                    Guided project setup (.proofrail.yml)');
-  lines.push('  proofrail ci init                 Generate GitHub Actions PR workflow');
-  lines.push('  proofrail status                  Show repository & configuration status');
-  lines.push('  proofrail history                 View local verification history');
-  lines.push('  proofrail report --format html    Inspect or export evidence report');
-  lines.push('  proofrail explain                 Explain findings and recommended actions');
-  lines.push('  proofrail doctor                  Diagnose local environment');
+  lines.push('  proofvow check                    Verify working-tree changes');
+  lines.push('  proofvow check --staged           Verify exact staged Git index snapshot');
+  lines.push('  proofvow check --all              Run full repository verification');
+  lines.push('  proofvow check --dry-run          Preview plan without running commands');
+  lines.push('  proofvow init                     Guided project setup (.proofvow.yml)');
+  lines.push('  proofvow trust / untrust          Manage user-local trust approvals');
+  lines.push('  proofvow ci init                  Generate GitHub Actions PR workflow');
+  lines.push('  proofvow hook install             Install local pre-commit hook');
+  lines.push('  proofvow status                   Show repository & configuration status');
+  lines.push('  proofvow history                  View local verification history');
+  lines.push('  proofvow report --format html     Inspect or export evidence report');
+  lines.push('  proofvow explain                  Explain findings and recommended actions');
+  lines.push('  proofvow doctor                   Diagnose local environment');
   lines.push('');
-  lines.push(c.dim('Docs: https://bowling220.github.io/proofrail/#/docs'));
+  lines.push(c.dim('Docs: https://bowling220.github.io/proofvow/#/docs'));
   lines.push('');
 
   return lines.join('\n');
@@ -161,7 +163,7 @@ export function renderEvidenceReport(
   const lines: string[] = [];
 
   lines.push('');
-  lines.push(c.bold.cyan(`PROOFRAIL VERIFICATION REPORT`) + c.dim(` (${report.reportId})`));
+  lines.push(c.bold.cyan(`PROOFVOW VERIFICATION REPORT`) + c.dim(` (${report.reportId})`));
   lines.push(c.dim('='.repeat(70)));
 
   const overallLabel =
@@ -213,6 +215,20 @@ export function renderEvidenceReport(
     lines.push(c.bold('Skipped Checks (never counted as passing)'));
     for (const s of report.skippedChecks) {
       lines.push(`  ${c.yellow.bold('[SKIP]')} ${s.name} — ${s.reason}`);
+    }
+  }
+
+  // Tamper / integrity findings
+  if (report.tamperFindings && report.tamperFindings.length > 0) {
+    lines.push('');
+    lines.push(c.bold('Verification Integrity / Tamper Findings'));
+    lines.push(c.dim('-'.repeat(70)));
+    for (const t of report.tamperFindings) {
+      lines.push(`  ${severityBadge(t.severity, c)} ${t.title}${t.blocking ? ' [BLOCKING]' : ''}`);
+      lines.push(`         ${t.explanation}`);
+      if (t.files.length > 0) {
+        lines.push(`         Files : ${t.files.slice(0, 5).join(', ')}`);
+      }
     }
   }
 
@@ -301,7 +317,7 @@ export function renderHistoryList(
   const lines: string[] = [];
 
   lines.push('');
-  lines.push(c.bold.cyan('PROOFRAIL VERIFICATION HISTORY'));
+  lines.push(c.bold.cyan('PROOFVOW VERIFICATION HISTORY'));
   lines.push(c.dim('='.repeat(70)));
 
   if (entries.length === 0) {
@@ -341,7 +357,7 @@ export function renderComparison(
   const lines: string[] = [];
 
   lines.push('');
-  lines.push(c.bold.cyan('PROOFRAIL REPORT COMPARISON'));
+  lines.push(c.bold.cyan('PROOFVOW REPORT COMPARISON'));
   lines.push(c.dim('='.repeat(70)));
   lines.push(`Older Report   : ${cmp.olderReportId}`);
   lines.push(`Newer Report   : ${cmp.newerReportId}`);
@@ -367,7 +383,7 @@ export function renderExplanation(
   const lines: string[] = [];
 
   lines.push('');
-  lines.push(c.bold.cyan(`PROOFRAIL EXPLANATION (${explanation.provider}${explanation.model ? `:${explanation.model}` : ''})`));
+  lines.push(c.bold.cyan(`PROOFVOW EXPLANATION (${explanation.provider}${explanation.model ? `:${explanation.model}` : ''})`));
   lines.push(c.dim('='.repeat(70)));
   lines.push(explanation.summary);
   if (explanation.suggestedActions.length > 0) {

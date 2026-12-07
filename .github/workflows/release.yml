@@ -60,9 +60,9 @@ jobs:
           TARBALL=$(npm pack --silent)
           TMP_DIR=$(mktemp -d)
           npm install --prefix "$TMP_DIR" "./$TARBALL" --no-audit --no-fund
-          "$TMP_DIR/node_modules/.bin/proofrail" --version
-          "$TMP_DIR/node_modules/.bin/proofrail" --help > /dev/null
-          "$TMP_DIR/node_modules/.bin/proofrail" doctor
+          "$TMP_DIR/node_modules/.bin/proofvow" --version
+          "$TMP_DIR/node_modules/.bin/proofvow" --help > /dev/null
+          "$TMP_DIR/node_modules/.bin/proofvow" doctor
           rm -rf "$TMP_DIR" "$TARBALL"
 
       - name: Determine npm dist-tag
@@ -78,7 +78,7 @@ jobs:
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "dist_tag=$DIST_TAG" >> "$GITHUB_OUTPUT"
-          echo "Publishing proofrail@$VERSION under dist-tag: $DIST_TAG"
+          echo "Publishing proofvow@$VERSION under dist-tag: $DIST_TAG"
 
       - name: Publish to npm via Trusted Publishing (OIDC)
         run: npm publish --provenance --access public --tag "${{ steps.tag.outputs.dist_tag }}"

@@ -24,7 +24,7 @@ policies:
 `);
 
     expect(config.version).toBe(1);
-    expect(config.trusted).toBe(false);
+    expect(config.trusted).toBeUndefined();
     expect(config.verification.lint).toBe(false);
     expect(config.execution.timeout).toBe(120);
     expect(config.execution.parallel).toBe(true);

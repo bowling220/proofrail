@@ -27,8 +27,9 @@ async function runCli(args: string[], cwd: string, env?: NodeJS.ProcessEnv) {
     executable: process.execPath,
     args: [TSX_CLI, CLI_TS, ...args],
     cwd,
-    env: { ...env, NO_COLOR: '1' },
+    env: { ...env, NO_COLOR: '1', PROOFVOW_CONFIG_DIR: join(cwd, '.tmp-user-cfg') },
     timeoutMs: 15000,
+    sanitizeEnv: false,
   });
 }
 
@@ -41,7 +42,7 @@ describe('CLI binary non-interactive execution and exit codes', () => {
 
     const help = await runCli(['--help'], dir);
     expect(help.exitCode).toBe(0);
-    expect(help.stdout).toContain('proofrail');
+    expect(help.stdout).toContain('proofvow');
     expect(help.stdout).toContain('check');
   });
 
@@ -96,11 +97,11 @@ describe('CLI binary non-interactive execution and exit codes', () => {
 
     const explainRes = await runCli(['explain', '--plain'], dir);
     expect(explainRes.exitCode).toBe(0);
-    expect(explainRes.stdout).toContain('PROOFRAIL EXPLANATION');
+    expect(explainRes.stdout).toContain('PROOFVOW EXPLANATION');
 
     const mdRes = await runCli(['report', '--format', 'markdown'], dir);
     expect(mdRes.exitCode).toBe(0);
-    expect(mdRes.stdout).toContain('# Proofrail Verification Report');
+    expect(mdRes.stdout).toContain('# ProofVow Verification Report');
 
     const htmlPath = join(dir, 'report.html');
     const htmlRes = await runCli(['report', '--format', 'html', '--out', htmlPath], dir);

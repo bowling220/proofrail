@@ -11,13 +11,12 @@ export function DemoPage() {
       <div className="container">
         <div className="eyebrow">Interactive Demo &amp; How It Works</div>
         <h1 className="h1" style={{ fontSize: 'clamp(2rem, 3.8vw, 2.9rem)' }}>
-          Experience Proofrail in your browser
+          Experience ProofVow in your browser
         </h1>
         <p className="lead" style={{ marginBottom: 28 }}>
-          Inspect real, verbatim outputs recorded directly from running Proofrail{' '}
-          <code>0.1.0-beta.2</code> on the actual <code>bowling220/proofrail</code> repository
-          and its included example projects. Type Proofrail commands below to replay recorded
-          output in your browser—no visitor files or shell commands are accessed.
+          Inspect real, verbatim outputs recorded directly from running the CLI on this repository
+          and its included example projects. Type ProofVow commands below to replay recorded output
+          in your browser—no visitor files or shell commands are accessed.
         </p>
 
         <InteractiveTerminal initialScenario="proofrail-self-check" />

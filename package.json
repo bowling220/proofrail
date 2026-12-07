@@ -1,20 +1,21 @@
 {
-  "name": "proofrail",
-  "version": "0.1.0-beta.2",
-  "description": "Independent local-first CLI verification layer for code changes made by AI coding agents and human developers. Trust the evidence, not the agent.",
-  "author": "Proofrail Contributors",
-  "homepage": "https://bowling220.github.io/proofrail/",
+  "name": "proofvow",
+  "version": "0.1.0-beta.1",
+  "description": "Independent local-first CLI verification layer for AI-assisted and human software development. Trust the evidence, not the agent.",
+  "author": "ProofVow Contributors",
+  "homepage": "https://bowling220.github.io/proofvow/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bowling220/proofrail.git"
+    "url": "git+https://github.com/bowling220/proofvow.git"
   },
   "bugs": {
-    "url": "https://github.com/bowling220/proofrail/issues"
+    "url": "https://github.com/bowling220/proofvow/issues"
   },
   "publishConfig": {
     "access": "public"
   },
   "keywords": [
+    "proofvow",
     "verification",
     "cli",
     "ai-agents",
@@ -32,7 +33,7 @@
     "node": ">=22.0.0"
   },
   "bin": {
-    "proofrail": "dist/cli/index.js"
+    "proofvow": "dist/cli/index.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -48,6 +49,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\"",
     "prepublishOnly": "npm run clean && npm run build && npm test"
@@ -64,6 +66,7 @@
     "@eslint/js": "^9.22.0",
     "@types/node": "^22.13.10",
     "@types/picomatch": "^4.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^9.22.0",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",

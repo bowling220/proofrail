@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 let cachedVersion: string | undefined;
 
-export function getProofrailVersion(): string {
+export function getProofvowVersion(): string {
   if (cachedVersion) {
     return cachedVersion;
   }
@@ -19,7 +19,10 @@ export function getProofrailVersion(): string {
     try {
       const raw = readFileSync(candidate, 'utf8');
       const parsed = JSON.parse(raw) as { name?: string; version?: string };
-      if (parsed.name === 'proofrail' && typeof parsed.version === 'string') {
+      if (
+        (parsed.name === 'proofvow' || parsed.name === 'proofrail') &&
+        typeof parsed.version === 'string'
+      ) {
         cachedVersion = parsed.version;
         return cachedVersion;
       }
@@ -28,6 +31,9 @@ export function getProofrailVersion(): string {
     }
   }
 
-  cachedVersion = '0.1.0';
+  cachedVersion = '0.1.0-beta.1';
   return cachedVersion;
 }
+
+/** @deprecated Use getProofvowVersion */
+export const getProofrailVersion = getProofvowVersion;

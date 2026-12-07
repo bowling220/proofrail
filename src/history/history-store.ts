@@ -1,30 +1,40 @@
 import { mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import type { EvidenceReport, StoredReportMeta } from '../core/types.js';
+import { getUserEvidenceDir } from '../security/trust-store.js';
 import { isDirectory, readJsonFileSafe, writeFileAtomic } from '../utils/fs.js';
 
-export const REPORTS_REL_DIR = '.proofrail/reports';
+export const REPORTS_REL_DIR = '.proofvow/reports';
+export const LEGACY_REPORTS_REL_DIR = '.proofrail/reports';
 
-export function getReportsDir(rootDir: string): string {
-  return join(rootDir, '.proofrail', 'reports');
+export function getReportsDir(rootDir: string, useUserDir = false): string {
+  if (useUserDir) {
+    return getUserEvidenceDir(rootDir);
+  }
+  return join(rootDir, '.proofvow', 'reports');
 }
 
 export function saveEvidenceReport(
   rootDir: string,
   report: EvidenceReport,
   retentionLimit = 50,
+  useUserDir = false,
 ): string {
-  const reportsDir = getReportsDir(rootDir);
+  const reportsDir = getReportsDir(rootDir, useUserDir);
   mkdirSync(reportsDir, { recursive: true });
   const filePath = join(reportsDir, `${report.reportId}.json`);
   writeFileAtomic(filePath, JSON.stringify(report, null, 2) + '\n');
-  pruneOldReports(rootDir, retentionLimit);
+  pruneOldReports(rootDir, retentionLimit, useUserDir);
   return filePath;
 }
 
-export function pruneOldReports(rootDir: string, retentionLimit: number): number {
+export function pruneOldReports(
+  rootDir: string,
+  retentionLimit: number,
+  useUserDir = false,
+): number {
   if (retentionLimit <= 0) return 0;
-  const { entries } = listHistory(rootDir);
+  const { entries } = listHistory(rootDir, undefined, useUserDir);
   if (entries.length <= retentionLimit) {
     return 0;
   }
@@ -47,24 +57,26 @@ export interface HistoryListResult {
   corruptFiles: string[];
 }
 
-export function listHistory(rootDir: string, currentFingerprint?: string): HistoryListResult {
-  const reportsDir = getReportsDir(rootDir);
-  if (!isDirectory(reportsDir)) {
-    return { entries: [], corruptFiles: [] };
+function collectFromDir(
+  dir: string,
+  currentFingerprint: string | undefined,
+  seenIds: Set<string>,
+  entries: StoredReportMeta[],
+  corruptFiles: string[],
+): void {
+  if (!isDirectory(dir)) {
+    return;
   }
 
   let files: string[];
   try {
-    files = readdirSync(reportsDir).filter((f) => f.endsWith('.json'));
+    files = readdirSync(dir).filter((f) => f.endsWith('.json'));
   } catch {
-    return { entries: [], corruptFiles: [] };
+    return;
   }
 
-  const entries: StoredReportMeta[] = [];
-  const corruptFiles: string[] = [];
-
   for (const file of files) {
-    const filePath = join(reportsDir, file);
+    const filePath = join(dir, file);
     const parsed = readJsonFileSafe<EvidenceReport>(filePath);
     if (
       !parsed ||
@@ -76,6 +88,11 @@ export function listHistory(rootDir: string, currentFingerprint?: string): Histo
       corruptFiles.push(file);
       continue;
     }
+
+    if (seenIds.has(parsed.reportId)) {
+      continue;
+    }
+    seenIds.add(parsed.reportId);
 
     entries.push({
       reportId: parsed.reportId,
@@ -91,13 +108,43 @@ export function listHistory(rootDir: string, currentFingerprint?: string): Histo
       stale: currentFingerprint ? parsed.fingerprint.value !== currentFingerprint : undefined,
     });
   }
+}
+
+export function listHistory(
+  rootDir: string,
+  currentFingerprint?: string,
+  useUserDir = false,
+): HistoryListResult {
+  const entries: StoredReportMeta[] = [];
+  const corruptFiles: string[] = [];
+  const seenIds = new Set<string>();
+
+  const dirsToCheck = useUserDir
+    ? [
+        getReportsDir(rootDir, true),
+        join(rootDir, '.proofvow', 'reports'),
+        join(rootDir, '.proofrail', 'reports'),
+      ]
+    : [
+        join(rootDir, '.proofvow', 'reports'),
+        join(rootDir, '.proofrail', 'reports'),
+        getReportsDir(rootDir, true),
+      ];
+
+  for (const dir of dirsToCheck) {
+    collectFromDir(dir, currentFingerprint, seenIds, entries, corruptFiles);
+  }
 
   entries.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
   return { entries, corruptFiles };
 }
 
-export function loadReportById(rootDir: string, idOrLatest = 'latest'): EvidenceReport | null {
-  const { entries } = listHistory(rootDir);
+export function loadReportById(
+  rootDir: string,
+  idOrLatest = 'latest',
+  useUserDir = false,
+): EvidenceReport | null {
+  const { entries } = listHistory(rootDir, undefined, useUserDir);
   if (entries.length === 0) {
     return null;
   }
@@ -162,8 +209,12 @@ export interface RecurringFailure {
   lastFailedAt: string;
 }
 
-export function findRecurringFailures(rootDir: string, maxReports = 20): RecurringFailure[] {
-  const { entries } = listHistory(rootDir);
+export function findRecurringFailures(
+  rootDir: string,
+  maxReports = 20,
+  useUserDir = false,
+): RecurringFailure[] {
+  const { entries } = listHistory(rootDir, undefined, useUserDir);
   const counts = new Map<string, RecurringFailure>();
 
   for (const meta of entries.slice(0, maxReports)) {

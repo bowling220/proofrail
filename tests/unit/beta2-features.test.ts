@@ -6,7 +6,7 @@ import { buildEvidenceReport } from '../../src/evidence/report.js';
 import { renderSarifReport } from '../../src/evidence/sarif.js';
 import {
   installPreCommitHook,
-  PROOFRAIL_HOOK_MARKER,
+  PROOFVOW_HOOK_MARKER,
   uninstallPreCommitHook,
 } from '../../src/git/hooks.js';
 import { getDefaultConfig } from '../../src/policies/config.js';
@@ -128,7 +128,7 @@ describe('0.1.0-beta.2: SARIF 2.1.0, Git pre-commit hooks, and --quiet mode', ()
     };
 
     expect(sarif.version).toBe('2.1.0');
-    expect(sarif.runs[0]?.tool.driver.name).toBe('Proofrail');
+    expect(sarif.runs[0]?.tool.driver.name).toBe('ProofVow');
     expect(sarif.runs[0]?.results).toHaveLength(3);
 
     const quiet = renderQuietSummary(report);
@@ -155,7 +155,7 @@ describe('0.1.0-beta.2: SARIF 2.1.0, Git pre-commit hooks, and --quiet mode', ()
     // --force overwrites, then uninstall removes cleanly
     const installed = installPreCommitHook(dir, { force: true });
     expect(installed.ok).toBe(true);
-    expect(readFileSync(hookPath, 'utf8')).toContain(PROOFRAIL_HOOK_MARKER);
+    expect(readFileSync(hookPath, 'utf8')).toContain(PROOFVOW_HOOK_MARKER);
 
     const removed = uninstallPreCommitHook(dir);
     expect(removed.ok).toBe(true);

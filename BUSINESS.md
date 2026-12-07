@@ -1,41 +1,35 @@
-# Proofrail Business Model
+# ProofVow Business Model
 
-> **Note:** All pricing figures and commercial tiers below are **hypotheses**, not validated market prices. No paid features, accounts, telemetry, or billing infrastructure exist in Phase 1.
+> **Note:** All commercial tiers and pricing ranges below are **provisional hypotheses**, not validated market prices. No paid features, accounts, telemetry, or billing infrastructure exist in Phase 2.1.
 
-## Vision
+## Mission
 
-Establish a sustainable open-core software company providing a free, trustworthy local verification CLI for individual developers and open-source teams, funded by optional Pro and Team capabilities built in Phase 3 after community validation.
+Bring independent verification and accountability to AI-assisted software development while keeping the local developer CLI permanently free and open source.
 
-## Planned Editions
+## Editions
 
-### Community Edition (Free & Open Source)
+### Community Edition — Free (Open Source, MIT)
 
-- Free local verification CLI (`proofrail`).
-- Open-source core verification engine, risk analyzer, and security heuristics.
-- Local JSON evidence reports and local verification history.
-- Project-level `.proofrail.yml` policies.
-- Full offline operation with no mandatory accounts and no telemetry.
+- Full local verification CLI (`proofvow`).
+- Out-of-repo user trust store, env sanitization, symlink guards, and tamper detection.
+- Exact `--staged` snapshot verification and fail-closed exit codes.
+- Project policies (`.proofvow.yml`), risk/security heuristics, and JSON/Markdown/HTML/SARIF reports.
+- Zero accounts, zero telemetry, zero paid APIs.
 
-### Future Pro Edition (Hypothesis: $19/month)
+### Future Teams Edition — Proposed \$15–\$25 / active seat / month *(Planned — Phase 3)*
 
-Potential features to validate in Phase 2/3:
+*(Note: The earlier proposed individual paid subscription has been removed; individual developers keep the CLI permanently free.)*
 
-- Advanced cross-run trend analysis and historical analytics.
-- AI coding agent usage and verification-rate reporting.
-- Extended IDE, PR, and local workflow integrations.
-- Advanced custom rule packs.
+Potential features to validate with real teams before building:
 
-### Future Team Edition (Hypothesis: $39/user/month)
+- Organization-wide tamper-proof policy enforcement across repositories.
+- Centralized verification history and team dashboards.
+- Cryptographically signed PR evidence attestations (GitHub App / CI OIDC).
+- Team workflow integrations and failure analytics.
 
-Potential features to validate in Phase 2/3:
+### Future Enterprise Edition — Custom Licensing *(Planned — Phase 3)*
 
-- Shared organizational policy bundles and enforcement templates.
-- Team verification dashboards and centralized history storage.
-- Cryptographically signed verification attestations for CI/PR gates.
-- Enterprise SSO, audit logs, and compliance integrations.
-
-## Bootstrapping Principles
-
-- $0 external cloud or API burn in Phase 1.
-- Never degrade or gatekeep the local-first Community core to force upgrades.
-- Validate willingness to pay before building billing or hosted infrastructure.
+- Self-hosted Docker / Kubernetes deployment (zero founder cloud hosting cost).
+- SAML / OIDC SSO, RBAC, and audit logs.
+- Compliance-ready verification audit exports (SOC 2 / ISO 27001).
+- Dedicated commercial support.

@@ -122,6 +122,28 @@ export function renderSarifReport(report: EvidenceReport): string {
     });
   }
 
+  for (const tamper of report.tamperFindings ?? []) {
+    const level = mapSeverityToSarif(tamper.severity);
+    registerRule(tamper.id, tamper.title, tamper.explanation, level);
+    const primaryFile = tamper.files[0];
+    results.push({
+      ruleId: tamper.id,
+      level,
+      message: { text: `[Integrity / Tamper] ${tamper.title}: ${tamper.explanation}` },
+      ...(primaryFile
+        ? {
+            locations: [
+              {
+                physicalLocation: {
+                  artifactLocation: { uri: primaryFile },
+                },
+              },
+            ],
+          }
+        : {}),
+    });
+  }
+
   for (const check of report.checks) {
     if (check.status === 'failed' || check.status === 'timed_out') {
       const ruleId = `check:${check.id}`;
@@ -143,9 +165,9 @@ export function renderSarifReport(report: EvidenceReport): string {
       {
         tool: {
           driver: {
-            name: 'Proofrail',
-            version: report.proofrailVersion,
-            informationUri: 'https://bowling220.github.io/proofrail/',
+            name: 'ProofVow',
+            version: report.proofvowVersion,
+            informationUri: 'https://bowling220.github.io/proofvow/',
             rules: Array.from(rulesMap.values()),
           },
         },

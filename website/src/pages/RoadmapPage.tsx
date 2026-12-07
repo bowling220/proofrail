@@ -20,18 +20,18 @@ const PHASES = [
   },
   {
     phase: 'Phase 2',
-    title: 'Public Beta',
-    status: 'In Progress (0.1.0-beta.1 Live on npm)',
+    title: 'Public Beta & Security Hardening (ProofVow)',
+    status: 'In Progress (0.1.0-beta.1 Prepared · Human Review Needed)',
     implemented: true,
     summary:
-      'Public npm beta release, multi-language adapters, GitHub Actions PR integration, Markdown/HTML reports, and open-source community onboarding.',
+      'Rebrand to ProofVow, close critical trust-boundary and verification-integrity gaps, add multi-language adapters, and prepare for public promotion after human security review.',
     items: [
-      { label: 'npm distribution (proofrail@0.1.0-beta.1 live on npm)', done: true },
-      { label: 'GitHub Actions integration (proofrail ci init & npm Trusted Publishing workflow)', done: true },
-      { label: 'Additional language support (experimental Python, Go, and Rust adapters)', done: true },
-      { label: 'Markdown & self-contained HTML evidence reports + workspace-aware intelligence', done: true },
-      { label: 'Expanded documentation, Code of Conduct, PR templates, and 15 contributor tasks', done: true },
-      { label: 'Community growth and early adopter feedback', done: false },
+      { label: 'Out-of-repo user trust store, env sanitization, realpath symlink guard, loopback-only AI', done: true },
+      { label: 'Exact --staged Git index snapshot, pre/post drift detection, policy/script/test tamper detection', done: true },
+      { label: 'Fail-closed exit codes (incomplete = exit 7, tamper = exit 8) & lazy CLI imports', done: true },
+      { label: 'GitHub Actions PR gate (proofvow ci init), pre-commit hooks, Markdown/HTML/SARIF reports', done: true },
+      { label: 'Experimental Python, Go, and Rust adapters', done: true },
+      { label: 'Experienced human security review & ProofVow npm publish', done: false },
     ],
   },
   {

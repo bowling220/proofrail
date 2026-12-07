@@ -88,7 +88,7 @@ describe('End-to-end verification and Git repository workflows', () => {
     // Modify a source file
     writeFileSync(join(dir, 'src', 'sum.mjs'), 'export const sum = (a, b) => Number(a) + Number(b);\n');
 
-    const outcome = await runVerification({ cwd: dir });
+    const outcome = await runVerification({ cwd: dir, trust: true });
     expect(outcome.exitCode).toBe(EXIT_CODES.SUCCESS);
     expect(outcome.report.overallStatus).toBe('passed');
     expect(outcome.report.summary.passed).toBe(2);
@@ -140,7 +140,7 @@ policies:
       `export const key = "${fakeKey}";\nexport const ok = () => false;\n`,
     );
 
-    const outcome = await runVerification({ cwd: dir });
+    const outcome = await runVerification({ cwd: dir, trust: true });
     expect(outcome.exitCode).toBe(EXIT_CODES.VERIFICATION_FAILED);
     expect(outcome.report.overallStatus).toBe('failed');
     expect(outcome.report.summary.failed).toBe(1);
@@ -241,7 +241,7 @@ policies:
     // Modify only packages/api
     writeFileSync(join(dir, 'packages', 'api', 'index.js'), 'export const v = 2;\n');
 
-    const outcome = await runVerification({ cwd: dir, affected: true });
+    const outcome = await runVerification({ cwd: dir, affected: true, trust: true });
     expect(outcome.exitCode).toBe(EXIT_CODES.SUCCESS);
     expect(outcome.report.checks).toHaveLength(1);
     expect(outcome.report.checks[0]?.name).toContain('@mono/api');

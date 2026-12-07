@@ -1,8 +1,8 @@
 import { join } from 'node:path';
 import picomatch from 'picomatch';
-import type { ChangedFile, ProofrailConfig, SecurityFinding, SecuritySeverity } from '../core/types.js';
+import type { ChangedFile, ProofvowConfig, SecurityFinding, SecuritySeverity } from '../core/types.js';
 import { readJsonFileSafe, readTextFileSafe } from '../utils/fs.js';
-import { toPosixPath } from '../utils/paths.js';
+import { isPathInside, toPosixPath } from '../utils/paths.js';
 
 interface SecretPattern {
   ruleId: string;
@@ -47,6 +47,20 @@ const SECRET_PATTERNS: SecretPattern[] = [
     severity: 'critical',
     regex: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/g,
     recommendation: 'Never commit private keys to Git. Remove the key and issue a new keypair.',
+  },
+  {
+    ruleId: 'secret-db-url-password',
+    title: 'Database connection URL with embedded credentials detected',
+    severity: 'high',
+    regex: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^/\s:@]+:([^/\s@]{4,})@[^\s'"]+/gi,
+    recommendation: 'Move database credentials to runtime environment variables and rotate the password.',
+  },
+  {
+    ruleId: 'secret-bearer-jwt',
+    title: 'Potential Bearer token or JWT detected',
+    severity: 'high',
+    regex: /\b(?:Bearer\s+([A-Za-z0-9\-._~+/]{20,}=*)|(eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}))\b/g,
+    recommendation: 'Remove hardcoded tokens or JWTs from source control and rotate affected credentials.',
   },
   {
     ruleId: 'secret-generic-assignment',
@@ -149,10 +163,25 @@ function isCommittedEnvFile(posixPath: string): boolean {
 
 function inspectPackageLifecycleScripts(rootDir: string, posixPath: string): SecurityFinding[] {
   const findings: SecurityFinding[] = [];
-  const pkg = readJsonFileSafe<{ scripts?: Record<string, string> }>(join(rootDir, posixPath));
+  const fullPath = join(rootDir, posixPath);
+  if (!isPathInside(rootDir, fullPath)) {
+    return findings;
+  }
+  const pkg = readJsonFileSafe<{ scripts?: Record<string, string> }>(fullPath);
   if (!pkg?.scripts) return findings;
 
-  const lifecycleHooks = ['preinstall', 'install', 'postinstall', 'prepare'];
+  const lifecycleHooks = [
+    'preinstall',
+    'install',
+    'postinstall',
+    'prepare',
+    'pretest',
+    'posttest',
+    'prebuild',
+    'postbuild',
+    'prelint',
+    'postlint',
+  ];
   const suspiciousPattern = /(\bcurl\b|\bwget\b|\bpowershell\b|\bnc\b|\bbash\s+-c|\bsh\s+-c|base64\s+-d|\beval\b|http:\/\/|https:\/\/)/i;
 
   for (const hook of lifecycleHooks) {
@@ -178,7 +207,7 @@ function inspectPackageLifecycleScripts(rootDir: string, posixPath: string): Sec
 export function runSecurityChecks(
   rootDir: string,
   changedFiles: ChangedFile[],
-  config: ProofrailConfig['security'],
+  config: ProofvowConfig['security'],
 ): SecurityFinding[] {
   const findings: SecurityFinding[] = [];
   const pathAllowMatchers = config.allowlistPaths.map((p) => picomatch(p, { dot: true }));
@@ -221,8 +250,23 @@ export function runSecurityChecks(
       findings.push(...inspectPackageLifecycleScripts(rootDir, posixPath));
     }
 
-    // 3. Read file text for secret & code pattern checks
-    const content = readTextFileSafe(join(rootDir, file.path), 512 * 1024);
+    // 3. Reject symlinks escaping repository root before reading file content
+    const fullPath = join(rootDir, file.path);
+    if (!isPathInside(rootDir, fullPath)) {
+      findings.push({
+        id: `sec-${++findingCounter}`,
+        ruleId: 'symlink-escape',
+        severity: 'high',
+        title: 'Symlink points outside repository root',
+        explanation: `Path "${posixPath}" resolves outside the repository root and was not read.`,
+        file: posixPath,
+        evidenceType: 'heuristic',
+        recommendation: 'Remove symlinks targeting paths outside the repository.',
+      });
+      continue;
+    }
+
+    const content = readTextFileSafe(fullPath, 512 * 1024);
     if (!content) continue;
 
     const lines = content.split(/\r?\n/);

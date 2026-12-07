@@ -11,6 +11,10 @@ export interface ProcessRunOptions {
   signal?: AbortSignal;
   env?: NodeJS.ProcessEnv;
   maxOutputBytes?: number;
+  /**
+   * When false, inherits full process.env (default: true = minimal safe allowlist).
+   */
+  sanitizeEnv?: boolean;
 }
 
 export interface ProcessRunResult {
@@ -23,8 +27,107 @@ export interface ProcessRunResult {
   spawnError?: string;
 }
 
+/**
+ * Pluggable execution backend abstraction.
+ * Allows local host execution today and isolated/containerized backends without
+ * rewriting adapters, policy evaluation, or evidence reporting.
+ */
+export interface ExecutionBackend {
+  readonly id: string;
+  readonly isolated: boolean;
+  readonly description: string;
+  run(options: ProcessRunOptions): Promise<ProcessRunResult>;
+  isAvailable(executable: string, cwd: string): Promise<boolean>;
+}
+
 const DEFAULT_MAX_OUTPUT_BYTES = 512 * 1024;
 const WINDOWS_SHELL_META = /[&|<>^%\r\n]/;
+
+/**
+ * Minimal allowlist of non-sensitive environment variables required for
+ * cross-platform Node, Git, Python, Go, and Rust toolchains to function.
+ */
+const ENV_ALLOWLIST = new Set([
+  'PATH',
+  'Path',
+  'HOME',
+  'USER',
+  'USERNAME',
+  'USERPROFILE',
+  'HOMEDRIVE',
+  'HOMEPATH',
+  'APPDATA',
+  'LOCALAPPDATA',
+  'PROGRAMDATA',
+  'PROGRAMFILES',
+  'PROGRAMFILES(X86)',
+  'SYSTEMROOT',
+  'SystemRoot',
+  'COMSPEC',
+  'ComSpec',
+  'PATHEXT',
+  'WINDIR',
+  'OS',
+  'TEMP',
+  'TMP',
+  'TMPDIR',
+  'LANG',
+  'LC_ALL',
+  'LC_CTYPE',
+  'TERM',
+  'COLORTERM',
+  'NO_COLOR',
+  'FORCE_COLOR',
+  'CI',
+  'TZ',
+  'NODE_ENV',
+  'npm_execpath',
+  'npm_node_execpath',
+  'GOPATH',
+  'GOROOT',
+  'GOMODCACHE',
+  'CARGO_HOME',
+  'RUSTUP_HOME',
+  'VIRTUAL_ENV',
+  'PYTHONPATH',
+  'GIT_TERMINAL_PROMPT',
+]);
+
+const SENSITIVE_ENV_NAME =
+  /(TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|APIKEY|PRIVATE_KEY|CREDENTIAL|AUTH|COOKIE|SESSION|AWS_|AZURE_|GCP_|GOOGLE_APPLICATION|GITHUB_|NPM_|STRIPE_|OPENAI_|ANTHROPIC_|GEMINI_)/i;
+
+/**
+ * Builds a minimal, sanitized environment for child processes so developer
+ * shell credentials (AWS keys, GitHub/npm tokens, AI API keys, etc.) are not
+ * exposed to project verification scripts.
+ */
+export function sanitizeProcessEnv(
+  sourceEnv: NodeJS.ProcessEnv = process.env,
+  overrides?: NodeJS.ProcessEnv,
+): NodeJS.ProcessEnv {
+  const clean: NodeJS.ProcessEnv = {};
+
+  for (const [key, value] of Object.entries(sourceEnv)) {
+    if (value === undefined) continue;
+    if (SENSITIVE_ENV_NAME.test(key)) continue;
+    if (ENV_ALLOWLIST.has(key) || ENV_ALLOWLIST.has(key.toUpperCase())) {
+      clean[key] = value;
+    }
+  }
+
+  // Always disable interactive Git credential prompts inside automated checks
+  clean.GIT_TERMINAL_PROMPT = '0';
+
+  if (overrides) {
+    for (const [key, value] of Object.entries(overrides)) {
+      if (value !== undefined) {
+        clean[key] = value;
+      }
+    }
+  }
+
+  return clean;
+}
 
 /**
  * Splits a command string into argv tokens respecting quotes without invoking a shell.
@@ -45,7 +148,6 @@ export function tokenizeCommand(command: string): string[] {
     }
 
     if (ch === '\\' && !inSingle) {
-      // Preserve Windows paths unless escaping a quote or space
       const next = command[i + 1];
       if (next === '"' || next === "'" || next === ' ' || next === '\\') {
         escaping = true;
@@ -137,8 +239,14 @@ function resolveExecutable(executable: string, args: string[]): {
 
   if (process.platform === 'win32') {
     const lower = executable.toLowerCase();
-    // Package manager shims on Windows are typically .cmd files.
-    if (lower === 'pnpm' || lower === 'yarn' || lower === 'npx' || lower === 'npm' || lower.endsWith('.cmd') || lower.endsWith('.bat')) {
+    if (
+      lower === 'pnpm' ||
+      lower === 'yarn' ||
+      lower === 'npx' ||
+      lower === 'npm' ||
+      lower.endsWith('.cmd') ||
+      lower.endsWith('.bat')
+    ) {
       return {
         executable,
         args,
@@ -210,6 +318,11 @@ export async function runProcess(options: ProcessRunOptions): Promise<ProcessRun
     }
   }
 
+  const childEnv =
+    options.sanitizeEnv === false
+      ? { ...process.env, ...options.env }
+      : sanitizeProcessEnv(process.env, options.env);
+
   return new Promise<ProcessRunResult>((resolvePromise) => {
     let stdout = '';
     let stderr = '';
@@ -246,7 +359,7 @@ export async function runProcess(options: ProcessRunOptions): Promise<ProcessRun
 
     const child = spawn(spawnCmd, spawnArgs, {
       cwd: options.cwd,
-      env: { ...process.env, ...options.env },
+      env: childEnv,
       shell: false,
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -307,4 +420,23 @@ export async function isCommandAvailable(executable: string, cwd: string): Promi
     timeoutMs: 5000,
   });
   return result.exitCode === 0;
+}
+
+export class LocalHostExecutionBackend implements ExecutionBackend {
+  readonly id = 'local-host';
+  readonly isolated = false;
+  readonly description =
+    'Executes commands directly on the local host OS with sanitized environment variables (not a kernel/network sandbox).';
+
+  run(options: ProcessRunOptions): Promise<ProcessRunResult> {
+    return runProcess(options);
+  }
+
+  isAvailable(executable: string, cwd: string): Promise<boolean> {
+    return isCommandAvailable(executable, cwd);
+  }
+}
+
+export function createDefaultExecutionBackend(): ExecutionBackend {
+  return new LocalHostExecutionBackend();
 }

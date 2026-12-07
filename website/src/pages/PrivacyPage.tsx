@@ -16,21 +16,21 @@ export function PrivacyPage() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div className="panel">
-            <h2 className="h3">1. The Proofrail CLI</h2>
+            <h2 className="h3">1. The ProofVow CLI</h2>
             <p className="muted" style={{ marginTop: 8, marginBottom: 0, fontSize: '0.94rem' }}>
-              The Proofrail CLI runs locally on your machine. It collects zero telemetry, makes zero
-              network requests during core verification, and never uploads source code, diffs, or
-              evidence reports. Detected secrets are redacted from terminal output and saved local
-              reports by default.
+              The ProofVow CLI runs locally on your machine. It collects zero telemetry, strips
+              sensitive environment variables before spawning subprocesses, makes zero network
+              requests during core verification, and stores reports locally in your user directory.
             </p>
           </div>
 
           <div className="panel">
             <h2 className="h3">2. Optional Local AI (Ollama)</h2>
             <p className="muted" style={{ marginTop: 8, marginBottom: 0, fontSize: '0.94rem' }}>
-              If you explicitly enable Ollama in .proofrail.yml or run <code>proofrail explain --ai</code>,
-              Proofrail sends a concise verification summary only to your configured local Ollama
-              endpoint (default <code>http://127.0.0.1:11434</code>).
+              If you explicitly enable Ollama in your user-local settings or run{' '}
+              <code>proofvow explain --ai</code>, ProofVow restricts connections to loopback
+              addresses (<code>127.0.0.1</code> / <code>localhost</code> / <code>::1</code>) by
+              default and ignores repository-defined remote endpoints.
             </p>
           </div>
 

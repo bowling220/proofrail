@@ -38,8 +38,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Run test suite
-        run: npm test
+      - name: Run test suite with coverage
+        run: npm run test:coverage
 
       - name: Build production bundle
         run: npm run build

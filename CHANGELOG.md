@@ -1,32 +1,23 @@
 # Changelog
 
-All notable changes to Proofrail will be documented in this file.
+All notable changes to ProofVow (formerly Proofrail) will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [0.1.0-beta.1] (ProofVow — Phase 2.1 Security & Verification Integrity)
 
-## [0.1.0-beta.2] - SARIF 2.1.0, Git Pre-Commit Hooks, Monorepo `--affected` & `--quiet`
+### Security & Verification Integrity
+- **Rebrand to ProofVow (`proofvow`, `.proofvow.yml`, `.proofvow/`)** with automatic backward-compatible reading of legacy `.proofrail.yml`, `.proofrail/reports/`, and `# proofrail-managed-hook`.
+- **Out-of-repo user trust store (`src/security/trust-store.ts`)**: Removed repository-controlled `trusted: true` authorization; added `proofvow trust` / `proofvow untrust` storing canonical repo path + SHA-256 execution config hashes in `~/.config/proofvow/trust.json`.
+- **Subprocess & path hardening**: Introduced `ExecutionBackend` abstraction, minimal-allowlist environment sanitization (`sanitizeProcessEnv`), expanded secret redaction (Bearer/JWT/DB URLs + `pre*`/`post*` lifecycle hooks), and `fs.realpathSync` symlink containment in `isPathInside`.
+- **AI provider security**: Enforced loopback-only Ollama connections by default (`isLoopbackEndpoint`), ignoring repository `ai.endpoint` unless explicitly authorized in user settings or `--allow-remote-ai`.
+- **Exact staged snapshot verification (`src/git/snapshot.ts`)**: `--staged` now materializes the exact Git index via `git checkout-index` and checks pre/post SHA-256 fingerprints to detect mid-run file mutations (`mutatedDuringRun`).
+- **Tamper detection (`src/security/tamper-detector.ts`)**: Compares candidate changes against the Git baseline to detect modified `.proofvow.yml`, no-op/modified scripts, modified CI workflows, deleted/skipped tests, overly broad `.gitignore`, and zero-test executions (`EXIT_CODES.TAMPER_DETECTED = 8`).
+- **Fail-closed verdicts**: Incomplete/unavailable verification now exits non-zero (`EXIT_CODES.INCOMPLETE_VERIFICATION = 7`).
+- **Authoritative user-local evidence storage**: Reports default to `~/.config/proofvow/reports/` with schema `1.1.0` (`snapshot`, `attestation`, `tamperFindings`).
+- **Performance**: Lazy-loaded CLI command handlers in `src/cli/index.ts`.
+- **Testing & Docs**: Added adversarial security regression suite (`tests/integration/security-integrity.test.ts`), real V8 coverage reporting (`@vitest/coverage-v8`), `THREAT_MODEL.md`, and `MIGRATION.md`.
 
-### Added
-- **SARIF 2.1.0 export (`--format sarif`)**: Export security findings, risk findings, policy violations, and failed checks as valid SARIF 2.1.0 JSON for GitHub Code Scanning and IDE integrations.
-- **Git pre-commit hook helper (`proofrail hook install` / `proofrail hook uninstall`)**: Safely installs a Proofrail-managed `.git/hooks/pre-commit` hook running `proofrail check --staged --trust --quiet` without clobbering existing user hooks.
-- **Monorepo workspace-scoped checks (`proofrail check --affected`)**: Detects affected workspace packages and executes only the checks inside changed workspaces.
-- **Single-line compact output (`proofrail check --quiet`)**: Crisp one-line status verdict ideal for Git hooks and AI coding agents.
+## [0.1.0-beta.2] (Legacy Proofrail)
+- Added SARIF 2.1.0 export, Git pre-commit hook helper, monorepo `--affected`, and `--quiet` mode.
 
-## [0.1.0-beta.1] - Phase 2 Public Beta Preparation
-
-### Added
-- **Multi-language adapters (experimental)**: Added modular `PythonAdapter` (`pytest`, `mypy`, `ruff`, `flake8`), `GoAdapter` (`go test`, `go vet`, `go build`, `golangci-lint`), and `RustAdapter` (`cargo test`, `cargo check`, `cargo clippy`, `cargo fmt --check`, `cargo build`) with clear support-tier labeling and zero auto-installation.
-- **GitHub Actions workflow generator**: Added `proofrail ci init` generating least-privilege (`contents: read`, `pull_request` trigger) `.github/workflows/proofrail.yml` with artifact uploads and Step Summary output.
-- **Markdown & self-contained HTML reports**: Added `--format markdown`, `--format html`, and `--out <file>` to `proofrail check` and `proofrail report` with HTML-escaped output and freshness indicators.
-- **Workspace-aware test intelligence**: Tracks `affectedWorkspaces`, prioritized changed files, and Python/Go/Rust test file patterns.
-- **Guided first-time onboarding**: Enhanced `proofrail` home screen with 60-second quick start and docs link; enhanced `proofrail init` to display detected project, discovered checks, security defaults, and report storage.
-- **Agent integration & release docs**: Added `docs/AGENT_INTEGRATION.md` (with reusable `AGENTS.md` template), `docs/GITHUB_ACTIONS.md`, `docs/RELEASING.md`, `CODE_OF_CONDUCT.md`, `.github/PULL_REQUEST_TEMPLATE.md`, and `.github/workflows/release.yml` (npm Trusted Publishing via OIDC).
-
-### Security & Dependencies
-- Upgraded `zod` to `^4.6.7` (resolving `GHSA-mrhx-c7xc-m3w5`) and `vitest` to `^5.1.2` (resolving `@vitest/mocker` and `tinypool` dev advisories) — achieving **0 vulnerabilities** in `npm audit` across both CLI and website.
-- Configured full npm package metadata (`author`, `repository`, `homepage`, `bugs`, `publishConfig`) and strict `files` allowlist for `0.1.0-beta.1`.
-
-## [0.1.0] - Phase 1 Foundation
-
-### Added
-- Initial local-first CLI (`proofrail`) with Git intelligence, `JsTsAdapter`, safe verification engine, deterministic change-risk analysis, lightweight security heuristics with secret redaction, Zod-validated `.proofrail.yml` policies, SHA-256 evidence reports, local file-based history, optional local Ollama explainer, and official GitHub Pages website.
+## [0.1.0-beta.1] (Legacy Proofrail)
+- Added experimental Python, Go, and Rust adapters, `ci init`, Markdown/HTML reports, and upgraded `zod` / `vitest` to 0 audit vulnerabilities.

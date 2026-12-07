@@ -1,46 +1,21 @@
-# Proofrail Roadmap
+# ProofVow Roadmap
 
-Proofrail follows a focused three-phase roadmap. Do not begin Phase 2 or Phase 3 without explicit founder approval.
+## Phase 1 — Foundation *(Completed)*
+- Core CLI, Git intelligence, JS/TS adapter, verification engine, risk/security heuristics, Zod policies, local JSON evidence reports, and official website.
 
----
+## Phase 2 — Public Beta & Security Hardening *(In Progress — Phase 2.1 Prepared)*
+- **Completed in 2.1 (Local, Pending Human Security Review & Founder Publish):**
+  - Rebrand to **ProofVow** (`proofvow`, `.proofvow.yml`, `.proofvow/`) with backward-compatible `.proofrail.yml` migration path.
+  - Out-of-repo user trust store, minimal-allowlist env sanitization, `realpathSync` symlink guard, loopback-only AI enforcement.
+  - Exact `--staged` Git index snapshot verification, pre/post mutation checks, and baseline tamper detection (`exit 8`).
+  - Fail-closed exit codes (`incomplete` = `exit 7`), lazy-loaded CLI, real V8 test coverage, and adversarial security regression suite.
+  - Experimental Python, Go, and Rust adapters, `proofvow ci init`, `proofvow hook install`, and Markdown/HTML/SARIF reports.
+- **Remaining in Phase 2:**
+  - Experienced human security review & technical co-founder onboarding.
+  - Publish `proofvow@0.1.0-beta.1` to npm, deprecate legacy `proofrail` betas, and migrate GitHub repo/Pages upon founder approval.
+  - Live Python/Go/Rust CI integration tests, VS Code extension, and GitHub Marketplace Action.
 
-## Phase 1 — Foundation and Working Product (Current)
-
-Goal: Deliver a reliable, local-first, open-source CLI that independently verifies code changes with zero external services and $0 additional budget.
-
-- Modular TypeScript CLI on Node.js 22+ (Windows, macOS, Linux).
-- Git repository intelligence (working-tree, staged, all, base ref, detached HEAD, empty repos, non-Git fallback).
-- JavaScript/TypeScript project & monorepo detection (`npm`, `pnpm`, `yarn`, `bun`) behind a modular `LanguageAdapter` interface.
-- Independent verification engine with real exit codes, timeouts, cancellation, sequential/parallel modes, and explicit trust approval.
-- Deterministic offline change-risk analysis across 13 risk categories.
-- Lightweight local security checks with secret redaction and allowlists.
-- Heuristic test intelligence and recommended verification plans.
-- Zod-validated `.proofrail.yml` project policies.
-- Machine-readable JSON evidence reports with SHA-256 drift fingerprints and local file-based history.
-- Clean optional AI provider interface with local Ollama support (advisory only).
-- Comprehensive unit, integration, and `npm pack` installation tests.
-- Contributor-ready documentation and GitHub templates.
-
----
-
-## Phase 2 — Public Beta and Community (Not Started)
-
-Goal: Public release, community feedback, ecosystem adapters, and contributor growth.
-
-- Confirm npm package name availability and finalize license with founder.
-- Public npm release and GitHub repository launch.
-- Project website and documentation portal.
-- Additional language adapters (Python, Rust, Go).
-- Improved agent workflow integrations (pre-commit hooks, GitHub Actions reusable action, SARIF/JUnit export).
-- Early adopter feedback loop and open-source contributor onboarding.
-
----
-
-## Phase 3 — Commercial Expansion (Not Started)
-
-Goal: Sustainable open-core business built on validated Pro and Team capabilities.
-
-- Validate market demand and pricing hypotheses with Phase 2 users.
-- Optional Pro edition features (advanced analytics, agent usage reporting, deeper integrations).
-- Optional Team edition features (shared org policies, centralized verification history, signed attestations, team dashboards).
-- Enterprise support and compliance integrations.
+## Phase 3 — Commercial Expansion *(Not Started)*
+- Only after organic team adoption is validated:
+  - **Teams (Proposed \$15–\$25/active seat/month):** Org-wide tamper-proof policies, centralized history, signed PR attestations, GitHub App.
+  - **Enterprise (Custom licensing):** Self-hosted Docker/K8s edition, SSO/SAML, compliance audit packs, commercial support.

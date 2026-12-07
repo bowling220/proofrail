@@ -1,4 +1,5 @@
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 
 /**
  * Normalizes any file path to POSIX-style forward slashes for consistent
@@ -18,11 +19,35 @@ export function toRepoRelativePath(rootDir: string, targetPath: string): string 
 }
 
 /**
- * Verifies that `targetPath` resolves inside `rootDir` (prevents path traversal).
+ * Resolves the canonical real path of an existing path, or walks up to the
+ * nearest existing ancestor so symlinks in parent directories are resolved too.
+ */
+export function resolveCanonicalPath(targetPath: string): string {
+  const abs = resolve(targetPath);
+  if (existsSync(abs)) {
+    try {
+      return realpathSync(abs);
+    } catch {
+      return abs;
+    }
+  }
+
+  const parent = dirname(abs);
+  if (parent === abs) {
+    return abs;
+  }
+  const canonicalParent = resolveCanonicalPath(parent);
+  const leaf = abs.slice(parent.length).replace(/^[/\\]+/, '');
+  return resolve(canonicalParent, leaf);
+}
+
+/**
+ * Verifies that `targetPath` resolves strictly inside `rootDir`, resolving
+ * filesystem symlinks so symlinked directories or files cannot escape `rootDir`.
  */
 export function isPathInside(rootDir: string, targetPath: string): boolean {
-  const absRoot = resolve(rootDir);
-  const absTarget = resolve(absRoot, targetPath);
-  const rel = relative(absRoot, absTarget);
+  const canonicalRoot = resolveCanonicalPath(rootDir);
+  const canonicalTarget = resolveCanonicalPath(targetPath);
+  const rel = relative(canonicalRoot, canonicalTarget);
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel) && !rel.startsWith(`..${sep}`));
 }

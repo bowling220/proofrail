@@ -50,17 +50,17 @@ export function WorkflowDiagram() {
           </text>
         </g>
 
-        {/* Node 3: Proofrail */}
+        {/* Node 3: ProofVow */}
         <g transform="translate(490, 48)">
           <rect width="184" height="80" rx="8" fill="#0d1914" stroke="#10b981" strokeWidth="1.75" />
           <text x="16" y="28" fill="#34d399" fontFamily="JetBrains Mono, monospace" fontSize="11">
             03 · VERIFY
           </text>
           <text x="16" y="51" fill="#f4f4f5" fontFamily="Inter, sans-serif" fontWeight="600" fontSize="15">
-            Proofrail CLI
+            ProofVow CLI
           </text>
           <text x="16" y="69" fill="#a1a1aa" fontFamily="Inter, sans-serif" fontSize="12">
-            Real checks + risk + policy
+            Snapshot + tamper + checks
           </text>
         </g>
 

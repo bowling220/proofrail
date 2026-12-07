@@ -26,8 +26,8 @@ export interface TerminalScenario {
 }
 
 /**
- * 100% real, verbatim outputs captured from running Proofrail v0.1.0-beta.2
- * against the actual bowling220/proofrail repository and its included examples.
+ * 100% real, verbatim outputs captured from running the CLI
+ * against the bowling220/proofvow repository (formerly proofrail) and its included examples.
  * Zero fictional companies, zero fabricated metrics, zero invented commit hashes.
  */
 export const TERMINAL_SCENARIOS: TerminalScenario[] = [
@@ -41,7 +41,7 @@ export const TERMINAL_SCENARIOS: TerminalScenario[] = [
     changedFilesCount: 0,
     summaryStatus: 'PASSED',
     exitCode: 0,
-    reproduceCommand: 'git clone https://github.com/bowling220/proofrail && cd proofrail && proofrail check --trust --plain',
+    reproduceCommand: 'git clone https://github.com/bowling220/proofvow && cd proofvow && proofvow check --trust --plain',
     checkLines: [
       { text: 'PROOFRAIL VERIFICATION REPORT (pr-2026-12-07T01-42-26-497Z-3c2c97)', tone: 'info', delayMs: 70 },
       { text: '======================================================================', tone: 'muted', delayMs: 40 },

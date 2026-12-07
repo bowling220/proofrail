@@ -1,51 +1,28 @@
-# Proofrail Architecture
+# ProofVow Architecture
 
-Proofrail is designed as a modular, local-first TypeScript application targeting Node.js 22+ across Windows, macOS, and Linux.
+ProofVow is a modular, local-first TypeScript ESM CLI and library targeting Node.js 22+ across Windows, macOS, and Linux.
 
-## Design Principles
+## Architectural Principles
 
-1. **Evidence over claims** — Every check result comes directly from spawning the real command and capturing its actual exit code, duration, and output.
-2. **Offline-first & zero-telemetry** — All core workflows run locally without network calls, cloud services, or required AI models.
-3. **Safe execution by default** — Project commands are never executed without explicit trust (`trusted: true` in `.proofrail.yml`, `--trust`, or interactive confirmation). Shell interpolation is avoided.
-4. **Adapter extensibility** — Language-specific project detection and command discovery are isolated behind `LanguageAdapter`.
-5. **Clear separation between facts and heuristics** — Command exit codes are recorded as factual execution results; risk signals, security patterns, and test-matching suggestions are explicitly labeled `heuristic`.
+1. **Out-of-repo trust boundary** — Execution approvals (`~/.config/proofvow/trust.json`), user AI settings (`settings.json`), and authoritative evidence history (`~/.config/proofvow/reports/`) are stored outside the target repository.
+2. **Exact snapshot fidelity** — `--staged` materializes the Git index via `git checkout-index` (`src/git/snapshot.ts`) and verifies pre/post SHA-256 fingerprints.
+3. **Fail-closed verification** — Incomplete/unavailable checks (`exit 7`) and policy/script/test tampering (`exit 8`) never silently pass.
+4. **Pluggable execution backend** — `ExecutionBackend` (`src/utils/process.ts`) decouples command execution from host-only spawning so containerized/isolated backends can be added cleanly.
+5. **Fast lazy-loaded CLI** — `src/cli/index.ts` dynamically imports heavy modules (`zod`, `yaml`, `ora`, `chalk`, engines) per command.
 
-## Module Map
+## Module Map (`src/`)
 
-```text
-src/
-  cli/           Commander.js CLI entrypoint, command handlers, interactive prompts
-  core/          Domain types, exit codes, version lookup, top-level orchestrator
-  git/           Git repository inspection, diff/numstat parsing, branch/commit metadata
-  adapters/      LanguageAdapter interface, JsTsAdapter, GenericAdapter (Python/Rust/Go stubs)
-  detection/     Project detector registry and heuristic test intelligence
-  verification/  Verification plan builder and safe process execution engine
-  policies/      Zod-validated .proofrail.yml loader and policy evaluator
-  risk/          Deterministic offline change-risk analyzer
-  security/      Lightweight heuristic security scanner and secret redactor
-  evidence/      Machine-readable EvidenceReport builder and exit-code mapper
-  history/       File-based local report store, staleness detection, comparison, recurring failures
-  providers/     AiProvider interface, DeterministicExplainer, optional local OllamaProvider
-  ui/            Accessible terminal renderers (NO_COLOR, non-TTY, --plain)
-  utils/         Cross-platform path normalization, atomic FS, SHA-256 hashing, safe process runner
-```
-
-## Verification Pipeline
-
-1. **Git Inspection** (`src/git/git-client.ts`) — Identifies repository root, branch, HEAD commit, and changed files for the requested scope (`working-tree`, `staged`, `all`, or `base <ref>`).
-2. **Configuration Loading** (`src/policies/config.ts`) — Reads and validates `.proofrail.yml` via Zod, filtering ignored paths.
-3. **Project Detection** (`src/detection/project-detector.ts`) — Resolves the matching `LanguageAdapter` (`JsTsAdapter` for JS/TS, `GenericAdapter` fallback) to detect package manager, workspaces, tooling, and verification scripts.
-4. **Heuristic Analysis** — Runs offline:
-   - `analyzeTestIntelligence` (naming, directory structure, imports, workspace boundaries)
-   - `analyzeChangeRisk` (13 deterministic risk categories)
-   - `runSecurityChecks` (secrets, `.env`, lifecycle scripts, unsafe code patterns)
-5. **Trust Gate & Execution** (`src/verification/engine.ts`) — Verifies explicit trust, checks command availability, executes sequentially or in bounded parallel with timeout/cancellation, and redacts secrets from captured stdout/stderr.
-6. **Policy Evaluation** (`src/policies/evaluator.ts`) — Verifies that paths matching `.proofrail.yml` policy rules have actually passed their required checks.
-7. **Evidence & History** (`src/evidence/report.ts`, `src/history/history-store.ts`) — Computes a SHA-256 working-tree fingerprint, builds a schema-versioned JSON report, persists it atomically under `.proofrail/reports/`, and enforces retention limits.
-
-## Cross-Platform Safety
-
-- All internal paths for glob matching and reports are normalized to POSIX forward slashes (`src/utils/paths.ts`).
-- `npm` commands resolve `npm-cli.js` and execute via `process.execPath` with `shell: false`, avoiding Windows `.cmd` shell interpolation issues.
-- Windows batch shims (e.g. `pnpm`, `yarn`) reject arguments containing shell metacharacters before invocation.
-- Process timeouts terminate the full process tree (`taskkill /T /F` on Windows, `SIGTERM` on POSIX).
+- `cli/index.ts` — Lazy-loaded Commander.js CLI entrypoint.
+- `core/{types,exit-codes,version,orchestrator}.ts` — Domain contracts, semantic exit codes (`0`–`8`, `130`), and verification orchestrator.
+- `security/{trust-store,tamper-detector,security-scanner}.ts` — User-local trust ledger, baseline tamper detection, and heuristic secret/code scanning.
+- `git/{git-client,snapshot,hooks}.ts` — Git diff/status inspection, staged index snapshots, and pre-commit hook manager.
+- `adapters/{adapter,js-ts,python,go,rust,generic}-adapter.ts` — Modular language adapter registry.
+- `detection/{project-detector,test-intelligence}.ts` — Adapter resolution, affected workspace detection, and heuristic test matching.
+- `verification/engine.ts` — Verification plan builder and `ExecutionBackend`-powered runner.
+- `policies/{config,evaluator}.ts` — Zod v4 `.proofvow.yml` loader (with legacy `.proofrail.yml` fallback) and policy evaluator.
+- `risk/risk-analyzer.ts` — Deterministic offline change-risk analysis.
+- `evidence/{report,formatters,sarif}.ts` — Schema `1.1.0` evidence builder + Terminal, Markdown, HTML, and SARIF 2.1.0 exporters.
+- `history/history-store.ts` — File-based user-local history with legacy `.proofrail/reports/` read compatibility.
+- `providers/{ai-provider,ollama-provider}.ts` — Deterministic explainer + loopback-restricted Ollama client.
+- `ci/github-workflow.ts` — Least-privilege `.github/workflows/proofvow.yml` generator.
+- `ui/terminal.ts` & `utils/{paths,fs,hash,process}.ts` — Accessible terminal UI, `realpathSync` containment, atomic FS, SHA-256 hashing, and env-sanitized subprocess runner.

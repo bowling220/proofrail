@@ -2,26 +2,28 @@ import { chmodSync, mkdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileExists, isDirectory, readTextFileSafe, writeFileAtomic } from '../utils/fs.js';
 
+export const PROOFVOW_HOOK_MARKER = '# proofvow-managed-hook';
+/** @deprecated Kept for uninstalling legacy Proofrail hooks */
 export const PROOFRAIL_HOOK_MARKER = '# proofrail-managed-hook';
 
 export function buildPreCommitHookScript(): string {
   return `#!/bin/sh
-${PROOFRAIL_HOOK_MARKER}
-# Installed by Proofrail (https://bowling220.github.io/proofrail/)
-# Runs independent verification on staged changes before committing.
+${PROOFVOW_HOOK_MARKER}
+# Installed by ProofVow
+# Runs independent staged-snapshot verification before committing.
 
-if command -v proofrail >/dev/null 2>&1; then
-  proofrail check --staged --trust --quiet
+if command -v proofvow >/dev/null 2>&1; then
+  proofvow check --staged --quiet
   exit $?
 fi
 
 if command -v npx >/dev/null 2>&1; then
-  npx --no-install proofrail check --staged --trust --quiet
+  npx --no-install proofvow check --staged --quiet
   exit $?
 fi
 
-echo "[proofrail] CLI not found on PATH; skipping pre-commit hook." >&2
-exit 0
+echo "[proofvow] CLI not found on PATH; failing closed. Install proofvow or remove this hook with 'proofvow hook uninstall'." >&2
+exit 1
 `;
 }
 
@@ -49,12 +51,13 @@ export function installPreCommitHook(
 
   if (fileExists(hookPath)) {
     const existing = readTextFileSafe(hookPath) ?? '';
-    const isManaged = existing.includes(PROOFRAIL_HOOK_MARKER);
+    const isManaged =
+      existing.includes(PROOFVOW_HOOK_MARKER) || existing.includes(PROOFRAIL_HOOK_MARKER);
     if (!isManaged && !options.force) {
       return {
         ok: false,
         hookPath,
-        message: `Existing non-Proofrail pre-commit hook found at ${hookPath}. Pass --force to overwrite it.`,
+        message: `Existing non-ProofVow pre-commit hook found at ${hookPath}. Pass --force to overwrite it.`,
       };
     }
   }
@@ -71,7 +74,7 @@ export function installPreCommitHook(
   return {
     ok: true,
     hookPath,
-    message: `Installed Proofrail pre-commit hook at ${hookPath}.`,
+    message: `Installed ProofVow pre-commit hook at ${hookPath}.`,
   };
 }
 
@@ -86,11 +89,11 @@ export function uninstallPreCommitHook(repoRoot: string): HookActionResult {
   }
 
   const content = readTextFileSafe(hookPath) ?? '';
-  if (!content.includes(PROOFRAIL_HOOK_MARKER)) {
+  if (!content.includes(PROOFVOW_HOOK_MARKER) && !content.includes(PROOFRAIL_HOOK_MARKER)) {
     return {
       ok: false,
       hookPath,
-      message: `Refusing to remove ${hookPath} because it was not created by Proofrail.`,
+      message: `Refusing to remove ${hookPath} because it was not created by ProofVow.`,
     };
   }
 
@@ -98,6 +101,6 @@ export function uninstallPreCommitHook(repoRoot: string): HookActionResult {
   return {
     ok: true,
     hookPath,
-    message: `Removed Proofrail pre-commit hook from ${hookPath}.`,
+    message: `Removed ProofVow pre-commit hook from ${hookPath}.`,
   };
 }

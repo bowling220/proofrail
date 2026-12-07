@@ -2,30 +2,28 @@ import { ExternalLink } from 'lucide-react';
 import { SITE } from '../config/site';
 import { usePageTitle } from '../hooks/usePageTitle';
 
+const COFOUNDER_SKILLS = [
+  'TypeScript and Node.js systems engineering',
+  'Git internals (index, worktrees, diffs, hooks, shallow clones)',
+  'Application security & threat modeling',
+  'CI/CD security (GitHub Actions OIDC, supply-chain hardening)',
+  'Cross-platform developer tooling (Windows, macOS, Linux)',
+  'Process isolation & sandboxing',
+  'Open-source maintenance & community PR review',
+] as const;
+
 const ROLES = [
   {
-    title: 'Open-source developers',
-    description: 'Build language adapters (Python, Rust, Go), SARIF exporters, and monorepo execution improvements.',
-  },
-  {
-    title: 'Technical contributors',
-    description: 'Strengthen cross-platform process handling, Git edge cases, and performance on large repositories.',
-  },
-  {
     title: 'Security researchers',
-    description: 'Audit trust boundaries, refine secret-detection heuristics, and reduce false positives.',
+    description: 'Audit trust boundaries, symlink/process isolation, secret redaction, and tamper-detection rules.',
   },
   {
-    title: 'Documentation contributors',
-    description: 'Create workflow guides, policy recipes, and clear troubleshooting walkthroughs.',
+    title: 'Language adapter authors',
+    description: 'Harden experimental Python (uv/poetry/venv), Go, and Rust adapters against live toolchains.',
   },
   {
     title: 'Early testers',
-    description: 'Run Proofrail alongside Gemini CLI, Codex, Claude Code, or Cursor and report real-world friction.',
-  },
-  {
-    title: 'Potential technical co-founders',
-    description: 'Partner from the ground up to shape architecture, open-source community, and long-term company direction.',
+    description: 'Run ProofVow alongside Gemini CLI, Codex, Claude Code, or Cursor and report real friction.',
   },
 ] as const;
 
@@ -35,14 +33,13 @@ export function CommunityPage() {
   return (
     <section className="section" style={{ borderTop: 'none', paddingTop: 48 }}>
       <div className="container">
-        <div className="eyebrow">Community &amp; Contributors</div>
+        <div className="eyebrow">Community &amp; Technical Co-Founder</div>
         <h1 className="h1" style={{ fontSize: 'clamp(2rem, 3.8vw, 2.9rem)' }}>
-          Built in the open, from day one
+          Built in the open, seeking a hands-on technical co-founder
         </h1>
         <p className="lead" style={{ marginBottom: 36 }}>
-          Proofrail is an early-stage, bootstrapped software startup building an open-source
-          verification layer for AI-assisted development. We welcome developers, researchers, and
-          testers who believe engineering decisions should rest on verifiable evidence.
+          ProofVow is an early-stage, bootstrapped open-source startup on a mission to bring
+          independent verification and accountability to AI-assisted software development.
         </p>
 
         {/* Dedicated Technical Co-Founder Section */}
@@ -51,14 +48,36 @@ export function CommunityPage() {
           <h2 className="h2" style={{ fontSize: 'clamp(1.5rem, 2.8vw, 2rem)' }}>
             Help build the future of trustworthy AI development.
           </h2>
-          <p className="lead" style={{ fontSize: '1.02rem' }}>
-            We are looking for a hands-on technical partner interested in building a developer
-            tools company from the ground up. We value reliability, transparency, open-source
-            development and long-term collaboration.
+          <p className="lead" style={{ fontSize: '1rem' }}>
+            We are looking for a hands-on technical co-founder to own security architecture,
+            engineering quality, and open-source maintenance while partnering with the founder on
+            product direction, business development, testing, marketing, and community growth.
           </p>
+
+          <div style={{ marginTop: 20 }}>
+            <h3 className="h3" style={{ marginBottom: 10 }}>
+              Desired Experience
+            </h3>
+            <ul
+              style={{
+                margin: 0,
+                paddingLeft: 20,
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: 8,
+                color: 'var(--text-secondary)',
+                fontSize: '0.92rem',
+              }}
+            >
+              {COFOUNDER_SKILLS.map((skill) => (
+                <li key={skill}>{skill}</li>
+              ))}
+            </ul>
+          </div>
+
           <p
             style={{
-              marginTop: 14,
+              marginTop: 20,
               padding: '12px 16px',
               background: 'var(--bg-elevated)',
               border: '1px solid var(--border-default)',
@@ -67,9 +86,12 @@ export function CommunityPage() {
               color: 'var(--text-secondary)',
             }}
           >
-            This is an early-stage, bootstrapped opportunity. There is currently no salaried
-            position or predetermined equity arrangement.
+            <strong style={{ color: 'var(--text-primary)' }}>Full transparency:</strong> This is an
+            early-stage, bootstrapped opportunity with <strong>no salary budget</strong> currently
+            and <strong>no predetermined equity percentage</strong>. Ownership and vesting would be
+            mutually negotiated after working together on real technical milestones.
           </p>
+
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 22 }}>
             <a
               href={SITE.githubDiscussionsUrl}
@@ -77,24 +99,23 @@ export function CommunityPage() {
               rel="noreferrer"
               className="btn btn-primary"
             >
-              Start a Conversation on GitHub Discussions
+              Start a Co-Founder Discussion on GitHub
               <ExternalLink size={15} aria-hidden="true" />
             </a>
             <a
-              href={SITE.githubIssuesUrl}
+              href={SITE.githubRepoUrl}
               target="_blank"
               rel="noreferrer"
               className="btn btn-secondary"
             >
-              Browse Starter Issues
+              Inspect the Codebase
               <ExternalLink size={15} aria-hidden="true" />
             </a>
           </div>
         </div>
 
-        {/* Ways to contribute */}
         <h2 className="h2" style={{ marginBottom: 20 }}>
-          Ways to get involved
+          Open-source contribution areas
         </h2>
         <div className="grid-3">
           {ROLES.map((role) => (
@@ -105,13 +126,6 @@ export function CommunityPage() {
               </p>
             </div>
           ))}
-        </div>
-
-        <div className="panel" style={{ marginTop: 28 }}>
-          <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-            GitHub repository links point to <code>{SITE.githubRepoUrl}</code> and will become
-            publicly active once the founder publishes the repository.
-          </p>
         </div>
       </div>
     </section>

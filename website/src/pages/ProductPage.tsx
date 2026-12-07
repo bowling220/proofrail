@@ -35,29 +35,44 @@ const CAPABILITY_MATRIX = [
     details: 'Path-specific required checks, severity thresholds, custom checks, and ignore globs.',
   },
   {
-    area: 'Evidence reports & local history',
+    area: 'Out-of-repo user trust store & env sanitization',
     status: 'Implemented',
-    details: 'Schema-versioned JSON in .proofrail/reports/, Terminal, Markdown, and self-contained HTML exports, SHA-256 drift fingerprints.',
+    details: 'Approvals live in ~/.config/proofvow/trust.json pinned to command/config hashes; repo trusted: true is ignored; secret env vars stripped from subprocesses.',
   },
   {
-    area: 'GitHub Actions PR gate (proofrail ci init)',
+    area: 'Exact staged snapshot & tamper detection',
     status: 'Implemented',
-    details: 'Generates least-privilege .github/workflows/proofrail.yml with PR diff checks, Step Summary, and artifact uploads.',
+    details: '--staged materializes the Git index via git checkout-index; detects modified configs/scripts/CI, no-op scripts, deleted/skipped tests, zero-test runs, and mid-run file mutations.',
   },
   {
-    area: 'Optional local Ollama explanations',
+    area: 'Fail-closed verification & semantic exit codes',
     status: 'Implemented',
-    details: 'Advisory-only local explanations via proofrail explain --ai; falls back cleanly to deterministic explainer.',
+    details: 'Incomplete/unavailable checks exit non-zero (7); tamper findings exit 8; symlinks escaping repo root are rejected via realpath.',
+  },
+  {
+    area: 'Evidence reports & user-local history',
+    status: 'Implemented',
+    details: 'Schema 1.1.0 JSON stored outside repo by default, plus Terminal, Markdown, HTML, and SARIF 2.1.0 exports with pre/post SHA-256 fingerprints.',
+  },
+  {
+    area: 'GitHub Actions PR gate (proofvow ci init)',
+    status: 'Implemented',
+    details: 'Generates least-privilege .github/workflows/proofvow.yml with PR diff checks, Step Summary, and artifact uploads.',
+  },
+  {
+    area: 'Optional loopback-only Ollama explanations',
+    status: 'Implemented',
+    details: 'Advisory-only local explanations via proofvow explain --ai; non-loopback endpoints blocked unless explicitly approved by user.',
   },
   {
     area: 'Python, Go, and Rust adapters',
-    status: 'Experimental (0.1.0-beta.1)',
+    status: 'Experimental',
     details: 'Discovers pytest/mypy/ruff, go test/vet/build, and cargo test/check/clippy/fmt/build without auto-installing toolchains.',
   },
   {
     area: 'Team dashboards & signed attestations',
     status: 'Planned (Phase 3)',
-    details: 'Shared org policies, centralized history, and signed CI attestations planned after community validation.',
+    details: 'Org-wide policies, centralized history, and cryptographically signed CI attestations planned after community validation.',
   },
 ] as const;
 

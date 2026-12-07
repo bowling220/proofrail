@@ -36,8 +36,8 @@ export function Footer() {
             <ul className="footer-list">
               <li><Link to="/community">Contribute &amp; Co-Founder</Link></li>
               <li><a href={SITE.githubRepoUrl} target="_blank" rel="noreferrer">GitHub Repository</a></li>
+              <li><a href={SITE.githubDiscussionsUrl} target="_blank" rel="noreferrer">GitHub Discussions</a></li>
               <li><a href={SITE.githubIssuesUrl} target="_blank" rel="noreferrer">Issues</a></li>
-              <li><a href={SITE.githubDiscussionsUrl} target="_blank" rel="noreferrer">Discussions</a></li>
             </ul>
           </div>
 
@@ -52,7 +52,7 @@ export function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Proofrail. Open-source software (proposed MIT license).</span>
+          <span>© {new Date().getFullYear()} ProofVow. Open-source software (MIT license).</span>
           <span>Local-first · Zero telemetry · No paid APIs required</span>
         </div>
       </div>

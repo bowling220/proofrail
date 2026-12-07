@@ -1,45 +1,8 @@
 #!/usr/bin/env node
-import { appendFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { createInterface } from 'node:readline/promises';
 import { Command } from 'commander';
-import ora from 'ora';
-import { generateGitHubActionsWorkflow } from '../ci/github-workflow.js';
 import { EXIT_CODES } from '../core/exit-codes.js';
-import { runVerification } from '../core/orchestrator.js';
 import type { ChangeScope } from '../core/types.js';
-import { getProofrailVersion } from '../core/version.js';
-import { detectProjectAndChecks } from '../detection/project-detector.js';
-import { renderHtmlReport, renderMarkdownReport } from '../evidence/formatters.js';
-import { renderSarifReport } from '../evidence/sarif.js';
-import { inspectGitRepository } from '../git/git-client.js';
-import { installPreCommitHook, uninstallPreCommitHook } from '../git/hooks.js';
-import {
-  compareReports,
-  findRecurringFailures,
-  listHistory,
-  loadReportById,
-} from '../history/history-store.js';
-import {
-  CONFIG_FILENAME,
-  ConfigValidationError,
-  filterIgnoredFiles,
-  generateDefaultConfigYaml,
-  loadProjectConfig,
-} from '../policies/config.js';
-import { DeterministicExplainer } from '../providers/ai-provider.js';
-import { OllamaProvider } from '../providers/ollama-provider.js';
-import {
-  renderComparison,
-  renderEvidenceReport,
-  renderExplanation,
-  renderHistoryList,
-  renderHomeScreen,
-  renderQuietSummary,
-} from '../ui/terminal.js';
-import { fileExists, readTextFileSafe, writeFileAtomic } from '../utils/fs.js';
-import { computeWorkingTreeFingerprint } from '../utils/hash.js';
-import { isCommandAvailable } from '../utils/process.js';
+import { getProofvowVersion } from '../core/version.js';
 
 function isInteractiveTerminal(): boolean {
   return Boolean(process.stdin.isTTY && process.stdout.isTTY);
@@ -49,6 +12,7 @@ async function promptYesNo(question: string, defaultNo = true): Promise<boolean>
   if (!isInteractiveTerminal()) {
     return false;
   }
+  const { createInterface } = await import('node:readline/promises');
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   try {
     const hint = defaultNo ? '[y/N]' : '[Y/n]';
@@ -62,6 +26,12 @@ async function promptYesNo(question: string, defaultNo = true): Promise<boolean>
 
 async function getCurrentFingerprint(cwd: string): Promise<string | undefined> {
   try {
+    const [{ inspectGitRepository }, { filterIgnoredFiles, loadProjectConfig }, { computeWorkingTreeFingerprint }] =
+      await Promise.all([
+        import('../git/git-client.js'),
+        import('../policies/config.js'),
+        import('../utils/hash.js'),
+      ]);
     const git = await inspectGitRepository(cwd);
     const { config } = loadProjectConfig(git.repoRoot);
     const filtered = filterIgnoredFiles(git.changedFiles, config.ignore);
@@ -81,6 +51,7 @@ async function handleCheckCommand(opts: {
   out?: string;
   dryRun?: boolean;
   trust?: boolean;
+  allowPolicyChange?: boolean;
   parallel?: boolean;
   timeout?: string;
   plain?: boolean;
@@ -113,90 +84,114 @@ async function handleCheckCommand(opts: {
   process.once('SIGINT', onSigInt);
 
   const useSpinner =
-    isInteractiveTerminal() && !opts.json && !opts.plain && !opts.quiet && process.env.NO_COLOR === undefined;
-  const spinner = useSpinner ? ora({ text: 'Inspecting repository...', stream: process.stderr }) : null;
+    isInteractiveTerminal() &&
+    !opts.json &&
+    !opts.plain &&
+    !opts.quiet &&
+    process.env.NO_COLOR === undefined;
+  const spinner = useSpinner
+    ? (await import('ora')).default({ text: 'Inspecting repository...', stream: process.stderr })
+    : null;
 
   try {
     spinner?.start();
+    const [{ runVerification }, { ConfigValidationError }] = await Promise.all([
+      import('../core/orchestrator.js'),
+      import('../policies/config.js'),
+    ]);
 
-    const outcome = await runVerification({
-      cwd,
-      scope,
-      baseRef: opts.base,
-      affected: Boolean(opts.affected),
-      dryRun: Boolean(opts.dryRun),
-      trust: Boolean(opts.trust),
-      parallel: opts.parallel ? true : undefined,
-      timeoutSeconds,
-      signal: abortController.signal,
-      requestApproval: isInteractiveTerminal() && !opts.json
-        ? async (commands) => {
-            spinner?.stop();
-            console.log('\nProofrail discovered the following project commands to execute:');
-            for (const cmd of commands) {
-              console.log(`  - ${cmd}`);
+    try {
+      const outcome = await runVerification({
+        cwd,
+        scope,
+        baseRef: opts.base,
+        affected: Boolean(opts.affected),
+        dryRun: Boolean(opts.dryRun),
+        trust: Boolean(opts.trust),
+        rememberTrust: isInteractiveTerminal() && !opts.json,
+        allowPolicyChange: Boolean(opts.allowPolicyChange),
+        parallel: opts.parallel ? true : undefined,
+        timeoutSeconds,
+        signal: abortController.signal,
+        requestApproval:
+          isInteractiveTerminal() && !opts.json
+            ? async (commands, reason) => {
+                spinner?.stop();
+                console.log(`\nTrust approval required: ${reason}`);
+                console.log('ProofVow discovered the following project commands to execute:');
+                for (const cmd of commands) {
+                  console.log(`  - ${cmd}`);
+                }
+                const ok = await promptYesNo(
+                  'Approve executing these commands and record approval in your user-local trust store?',
+                  true,
+                );
+                if (ok) spinner?.start('Running verification checks...');
+                return ok;
+              }
+            : undefined,
+        hooks: {
+          onCheckStart: (check) => {
+            if (spinner) {
+              spinner.text = `Running ${check.name} (${check.displayCommand})...`;
             }
-            const ok = await promptYesNo(
-              'Approve executing these commands for this run? (Set trusted: true in .proofrail.yml to remember)',
-              true,
-            );
-            if (ok) spinner?.start('Running verification checks...');
-            return ok;
-          }
-        : undefined,
-      hooks: {
-        onCheckStart: (check) => {
-          if (spinner) {
-            spinner.text = `Running ${check.name} (${check.displayCommand})...`;
-          }
+          },
         },
-        onCheckComplete: () => {
-          // Handled in final summary
-        },
-      },
-    });
+      });
 
-    spinner?.stop();
+      spinner?.stop();
 
-    const format = opts.json ? 'json' : (opts.format?.toLowerCase() ?? 'text');
-    let rendered: string;
-    if (format === 'json') {
-      rendered = JSON.stringify(outcome.report, null, 2);
-    } else if (format === 'sarif') {
-      rendered = renderSarifReport(outcome.report);
-    } else if (format === 'markdown' || format === 'md') {
-      rendered = renderMarkdownReport(outcome.report, { stale: false });
-    } else if (format === 'html') {
-      rendered = renderHtmlReport(outcome.report, { stale: false });
-    } else if (opts.quiet) {
-      rendered = renderQuietSummary(outcome.report);
-    } else {
-      rendered = renderEvidenceReport(outcome.report, { plain: opts.plain });
-    }
-
-    if (opts.out) {
-      writeFileAtomic(opts.out, rendered + (rendered.endsWith('\n') ? '' : '\n'));
-      if (!opts.json && !opts.quiet) {
-        console.log(`Exported ${format} report to: ${opts.out}`);
+      const format = opts.json ? 'json' : (opts.format?.toLowerCase() ?? 'text');
+      let rendered: string;
+      if (format === 'json') {
+        rendered = JSON.stringify(outcome.report, null, 2);
+      } else if (format === 'sarif') {
+        const { renderSarifReport } = await import('../evidence/sarif.js');
+        rendered = renderSarifReport(outcome.report);
+      } else if (format === 'markdown' || format === 'md') {
+        const { renderMarkdownReport } = await import('../evidence/formatters.js');
+        rendered = renderMarkdownReport(outcome.report, { stale: false });
+      } else if (format === 'html') {
+        const { renderHtmlReport } = await import('../evidence/formatters.js');
+        rendered = renderHtmlReport(outcome.report, { stale: false });
+      } else if (opts.quiet) {
+        const { renderQuietSummary } = await import('../ui/terminal.js');
+        rendered = renderQuietSummary(outcome.report);
+      } else {
+        const { renderEvidenceReport } = await import('../ui/terminal.js');
+        rendered = renderEvidenceReport(outcome.report, { plain: opts.plain });
       }
-    } else {
-      console.log(rendered);
-      if (format === 'text' && !opts.quiet && outcome.savedReportPath) {
-        console.log(`Saved evidence report: ${outcome.savedReportPath}`);
-      }
-    }
 
-    return outcome.exitCode;
+      if (opts.out) {
+        const { writeFileAtomic } = await import('../utils/fs.js');
+        writeFileAtomic(opts.out, rendered + (rendered.endsWith('\n') ? '' : '\n'));
+        if (!opts.json && !opts.quiet) {
+          console.log(`Exported ${format} report to: ${opts.out}`);
+        }
+      } else {
+        console.log(rendered);
+        if (format === 'text' && !opts.quiet && outcome.savedReportPath) {
+          console.log(`Saved evidence report: ${outcome.savedReportPath}`);
+        }
+      }
+
+      return outcome.exitCode;
+    } catch (err) {
+      spinner?.stop();
+      if (err instanceof ConfigValidationError) {
+        if (opts.json) {
+          console.log(
+            JSON.stringify({ error: 'CONFIG_ERROR', message: err.message, issues: err.issues }, null, 2),
+          );
+        } else {
+          console.error(err.message);
+        }
+        return EXIT_CODES.CONFIG_ERROR;
+      }
+      throw err;
+    }
   } catch (err) {
     spinner?.stop();
-    if (err instanceof ConfigValidationError) {
-      if (opts.json) {
-        console.log(JSON.stringify({ error: 'CONFIG_ERROR', message: err.message, issues: err.issues }, null, 2));
-      } else {
-        console.error(err.message);
-      }
-      return EXIT_CODES.CONFIG_ERROR;
-    }
     const msg = err instanceof Error ? err.message : String(err);
     console.error(`Verification runtime error: ${msg}`);
     return EXIT_CODES.RUNTIME_ERROR;
@@ -206,13 +201,25 @@ async function handleCheckCommand(opts: {
 }
 
 async function handleInitCommand(opts: { force?: boolean; trust?: boolean; yes?: boolean }): Promise<number> {
+  const [{ appendFileSync }, { join }, { inspectGitRepository }, { detectProjectAndChecks }, cfgMod, fsMod, trustMod, verifMod] =
+    await Promise.all([
+      import('node:fs'),
+      import('node:path'),
+      import('../git/git-client.js'),
+      import('../detection/project-detector.js'),
+      import('../policies/config.js'),
+      import('../utils/fs.js'),
+      import('../security/trust-store.js'),
+      import('../verification/engine.js'),
+    ]);
+
   const cwd = process.cwd();
   const git = await inspectGitRepository(cwd);
   const rootDir = git.repoRoot;
   const { project, discoveredChecks } = detectProjectAndChecks(rootDir);
-  const configPath = join(rootDir, CONFIG_FILENAME);
+  const configPath = join(rootDir, cfgMod.CONFIG_FILENAME);
 
-  console.log('\nPROOFRAIL GUIDED SETUP');
+  console.log('\nPROOFVOW GUIDED SETUP');
   console.log('='.repeat(64));
   console.log(`Project detected : ${project.name} (${project.projectType})`);
   console.log(`Package manager  : ${project.packageManager}`);
@@ -222,58 +229,109 @@ async function handleInitCommand(opts: { force?: boolean; trust?: boolean; yes?:
   }
   console.log('');
 
-  if (fileExists(configPath) && !opts.force) {
-    console.log(`${CONFIG_FILENAME} already exists at ${configPath}. Use --force to overwrite.`);
-    return EXIT_CODES.SUCCESS;
+  let yamlContent: string;
+  if (fsMod.fileExists(configPath) && !opts.force) {
+    console.log(`${cfgMod.CONFIG_FILENAME} already exists at ${configPath}. Use --force to overwrite.`);
+    yamlContent = fsMod.readTextFileSafe(configPath) ?? '';
+  } else {
+    yamlContent = cfgMod.generateDefaultConfigYaml();
+    fsMod.writeFileAtomic(configPath, yamlContent);
+    console.log(`Created ${configPath}`);
+    console.log('  - Trust model         : User-local trust store outside this repository');
+    console.log('  - Security heuristics : detectSecrets=true, redactSecrets=true');
+    console.log('  - Report storage      : User-local directory (storeInUserDir=true, retention=50)');
   }
 
-  let trusted = Boolean(opts.trust);
-  if (!trusted && isInteractiveTerminal() && !opts.yes) {
-    trusted = await promptYesNo(
-      'Mark this repository as trusted in .proofrail.yml so discovered checks can run without prompting?',
+  let shouldTrust = Boolean(opts.trust);
+  if (!shouldTrust && isInteractiveTerminal() && !opts.yes) {
+    shouldTrust = await promptYesNo(
+      'Approve the discovered commands in your user-local trust store (~/.config/proofvow/trust.json)?',
       true,
     );
   }
 
-  const yamlContent = generateDefaultConfigYaml({ trusted });
-  writeFileAtomic(configPath, yamlContent);
-  console.log(`Created ${configPath}`);
-  console.log('  - Security heuristics : detectSecrets=true, redactSecrets=true');
-  console.log('  - Report storage      : .proofrail/reports/ (local JSON history, retention=50)');
+  if (shouldTrust) {
+    const parsed = cfgMod.parseConfigYaml(yamlContent, configPath);
+    const plan = verifMod.buildVerificationPlan(rootDir, discoveredChecks, parsed);
+    const hash = trustMod.computeExecutionConfigHash(rootDir, plan.commands, yamlContent);
+    trustMod.saveRepositoryTrust(rootDir, hash, plan.commands);
+    console.log(`Saved trust approval in user-local store: ${trustMod.getTrustStorePath()}`);
+  }
 
-  // Propose adding .proofrail/ to .gitignore when approved
   const gitignorePath = join(rootDir, '.gitignore');
-  const existingIgnore = readTextFileSafe(gitignorePath) ?? '';
-  const alreadyIgnored = /^\.proofrail\/?$/m.test(existingIgnore);
+  const existingIgnore = fsMod.readTextFileSafe(gitignorePath) ?? '';
+  const alreadyIgnored = /^\.proofvow\/?$/m.test(existingIgnore);
 
   if (!alreadyIgnored) {
     const shouldUpdateIgnore = opts.yes
       ? true
-      : await promptYesNo('Add ".proofrail/" to .gitignore to keep local reports and logs out of Git?', false);
+      : await promptYesNo('Add ".proofvow/" to .gitignore to keep local reports out of Git?', false);
     if (shouldUpdateIgnore) {
       const prefix = existingIgnore.length > 0 && !existingIgnore.endsWith('\n') ? '\n' : '';
-      appendFileSync(gitignorePath, `${prefix}# Proofrail local verification reports\n.proofrail/\n`, 'utf8');
-      console.log(`Updated ${gitignorePath} to ignore .proofrail/`);
+      appendFileSync(gitignorePath, `${prefix}# ProofVow local verification artifacts\n.proofvow/\n`, 'utf8');
+      console.log(`Updated ${gitignorePath} to ignore .proofvow/`);
     } else {
-      console.log('Tip: Add ".proofrail/" to .gitignore so local verification reports are not committed.');
+      console.log('Tip: Add ".proofvow/" to .gitignore so local artifacts are not committed.');
     }
   }
 
   console.log('\nNext steps:');
-  console.log('  1. Preview plan: proofrail check --dry-run');
-  console.log(`  2. Run checks  : proofrail check${trusted ? '' : ' --trust'}`);
-  console.log('  3. Add CI gate : proofrail ci init');
+  console.log('  1. Preview plan: proofvow check --dry-run');
+  console.log(`  2. Run checks  : proofvow check${shouldTrust ? '' : ' --trust'}`);
+  console.log('  3. Add CI gate : proofvow ci init');
+  return EXIT_CODES.SUCCESS;
+}
+
+async function handleTrustCommand(revoke = false): Promise<number> {
+  const [{ inspectGitRepository }, { detectProjectAndChecks }, cfgMod, trustMod, verifMod] =
+    await Promise.all([
+      import('../git/git-client.js'),
+      import('../detection/project-detector.js'),
+      import('../policies/config.js'),
+      import('../security/trust-store.js'),
+      import('../verification/engine.js'),
+    ]);
+
+  const git = await inspectGitRepository(process.cwd());
+  const rootDir = git.repoRoot;
+
+  if (revoke) {
+    const removed = trustMod.revokeRepositoryTrust(rootDir);
+    console.log(
+      removed
+        ? `Revoked user-local trust approval for ${rootDir}.`
+        : `No user-local trust approval found for ${rootDir}.`,
+    );
+    return EXIT_CODES.SUCCESS;
+  }
+
+  const loaded = cfgMod.loadProjectConfig(rootDir);
+  const { discoveredChecks } = detectProjectAndChecks(rootDir);
+  const plan = verifMod.buildVerificationPlan(rootDir, discoveredChecks, loaded.config);
+  const hash = trustMod.computeExecutionConfigHash(rootDir, plan.commands, loaded.rawText);
+  trustMod.saveRepositoryTrust(rootDir, hash, plan.commands);
+  console.log(`Approved ${plan.commands.length} command(s) for ${rootDir}.`);
+  console.log(`Trust store: ${trustMod.getTrustStorePath()}`);
+  console.log('Note: Approval automatically invalidates if scripts, commands, or config change.');
   return EXIT_CODES.SUCCESS;
 }
 
 async function handleCiInitCommand(opts: { force?: boolean; branch?: string }): Promise<number> {
-  const cwd = process.cwd();
-  const git = await inspectGitRepository(cwd);
+  const [{ join }, { inspectGitRepository }, { detectProjectAndChecks }, { generateGitHubActionsWorkflow }, fsMod] =
+    await Promise.all([
+      import('node:path'),
+      import('../git/git-client.js'),
+      import('../detection/project-detector.js'),
+      import('../ci/github-workflow.js'),
+      import('../utils/fs.js'),
+    ]);
+
+  const git = await inspectGitRepository(process.cwd());
   const rootDir = git.repoRoot;
   const { project } = detectProjectAndChecks(rootDir);
-  const workflowPath = join(rootDir, '.github', 'workflows', 'proofrail.yml');
+  const workflowPath = join(rootDir, '.github', 'workflows', 'proofvow.yml');
 
-  if (fileExists(workflowPath) && !opts.force) {
+  if (fsMod.fileExists(workflowPath) && !opts.force) {
     console.log(`Workflow already exists at ${workflowPath}. Use --force to overwrite.`);
     return EXIT_CODES.SUCCESS;
   }
@@ -282,7 +340,7 @@ async function handleCiInitCommand(opts: { force?: boolean; branch?: string }): 
     project,
     branch: opts.branch ?? git.branch ?? 'main',
   });
-  writeFileAtomic(workflowPath, workflowYaml);
+  fsMod.writeFileAtomic(workflowPath, workflowYaml);
   console.log(`Created GitHub Actions workflow: ${workflowPath}`);
   console.log('Security note: Uses least-privilege "contents: read" and "pull_request" trigger.');
   console.log('Review the workflow file before committing or pushing to GitHub.');
@@ -290,23 +348,39 @@ async function handleCiInitCommand(opts: { force?: boolean; branch?: string }): 
 }
 
 async function handleStatusCommand(opts: { json?: boolean; plain?: boolean }): Promise<number> {
+  const [{ inspectGitRepository }, { detectProjectAndChecks }, cfgMod, trustMod, verifMod, histMod, uiMod] =
+    await Promise.all([
+      import('../git/git-client.js'),
+      import('../detection/project-detector.js'),
+      import('../policies/config.js'),
+      import('../security/trust-store.js'),
+      import('../verification/engine.js'),
+      import('../history/history-store.js'),
+      import('../ui/terminal.js'),
+    ]);
+
   const cwd = process.cwd();
   const git = await inspectGitRepository(cwd);
-  const { project } = detectProjectAndChecks(git.repoRoot);
-  const { config, exists } = loadProjectConfig(git.repoRoot);
+  const { project, discoveredChecks } = detectProjectAndChecks(git.repoRoot);
+  const loaded = cfgMod.loadProjectConfig(git.repoRoot);
+  const plan = verifMod.buildVerificationPlan(git.repoRoot, discoveredChecks, loaded.config);
+  const cfgHash = trustMod.computeExecutionConfigHash(git.repoRoot, plan.commands, loaded.rawText);
+  const trustCheck = trustMod.checkRepositoryTrust(git.repoRoot, cfgHash);
+
   const currentFp = await getCurrentFingerprint(cwd);
-  const history = listHistory(git.repoRoot, currentFp);
+  const history = histMod.listHistory(git.repoRoot, currentFp, loaded.config.reports.storeInUserDir);
   const lastRun = history.entries[0] ?? null;
 
   if (opts.json) {
     console.log(
       JSON.stringify(
         {
-          version: getProofrailVersion(),
+          version: getProofvowVersion(),
           git,
           project,
-          configExists: exists,
-          configTrusted: config.trusted,
+          configExists: loaded.exists,
+          configTrusted: trustCheck.trusted,
+          trustReason: trustCheck.reason,
           lastRun,
         },
         null,
@@ -317,12 +391,12 @@ async function handleStatusCommand(opts: { json?: boolean; plain?: boolean }): P
   }
 
   console.log(
-    renderHomeScreen({
-      version: getProofrailVersion(),
+    uiMod.renderHomeScreen({
+      version: getProofvowVersion(),
       git,
       project,
-      configExists: exists,
-      configTrusted: config.trusted,
+      configExists: loaded.exists,
+      configTrusted: trustCheck.trusted,
       lastRun,
       options: { plain: opts.plain },
     }),
@@ -331,35 +405,17 @@ async function handleStatusCommand(opts: { json?: boolean; plain?: boolean }): P
 }
 
 async function handleHomeCommand(opts: { plain?: boolean }): Promise<number> {
-  const cwd = process.cwd();
-  const git = await inspectGitRepository(cwd);
-  const { project } = detectProjectAndChecks(git.repoRoot);
-  const { config, exists } = loadProjectConfig(git.repoRoot);
-  const currentFp = await getCurrentFingerprint(cwd);
-  const history = listHistory(git.repoRoot, currentFp);
-  const lastRun = history.entries[0] ?? null;
-
-  console.log(
-    renderHomeScreen({
-      version: getProofrailVersion(),
-      git,
-      project,
-      configExists: exists,
-      configTrusted: config.trusted,
-      lastRun,
-      options: { plain: opts.plain },
-    }),
-  );
-
+  await handleStatusCommand({ plain: opts.plain });
   if (!isInteractiveTerminal() || opts.plain) {
     return EXIT_CODES.SUCCESS;
   }
 
+  const { createInterface } = await import('node:readline/promises');
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   try {
     const choice = (
       await rl.question(
-        'Select an action [1=check, 2=check --dry-run, 3=init, 4=history, 5=doctor, q=quit]: ',
+        'Select an action [1=check, 2=check --dry-run, 3=init, 4=trust, 5=history, 6=doctor, q=quit]: ',
       )
     )
       .trim()
@@ -374,8 +430,10 @@ async function handleHomeCommand(opts: { plain?: boolean }): Promise<number> {
       case '3':
         return handleInitCommand({});
       case '4':
-        return handleHistoryCommand({ plain: opts.plain });
+        return handleTrustCommand(false);
       case '5':
+        return handleHistoryCommand({ plain: opts.plain });
+      case '6':
         return handleDoctorCommand({});
       default:
         return EXIT_CODES.SUCCESS;
@@ -392,30 +450,39 @@ async function handleHistoryCommand(opts: {
   json?: boolean;
   plain?: boolean;
 }): Promise<number> {
+  const [{ inspectGitRepository }, cfgMod, histMod, uiMod] = await Promise.all([
+    import('../git/git-client.js'),
+    import('../policies/config.js'),
+    import('../history/history-store.js'),
+    import('../ui/terminal.js'),
+  ]);
+
   const cwd = process.cwd();
   const git = await inspectGitRepository(cwd);
+  const { config } = cfgMod.loadProjectConfig(git.repoRoot);
+  const useUserDir = config.reports.storeInUserDir;
   const currentFp = await getCurrentFingerprint(cwd);
-  const { entries, corruptFiles } = listHistory(git.repoRoot, currentFp);
+  const { entries, corruptFiles } = histMod.listHistory(git.repoRoot, currentFp, useUserDir);
   const limit = opts.limit ? Math.max(1, Number.parseInt(opts.limit, 10) || 20) : 20;
   const sliced = entries.slice(0, limit);
-  const recurring = findRecurringFailures(git.repoRoot);
+  const recurring = histMod.findRecurringFailures(git.repoRoot, 20, useUserDir);
 
   if (opts.compare) {
     if (entries.length < 2) {
       console.log('Need at least 2 saved verification reports to compare.');
       return EXIT_CODES.SUCCESS;
     }
-    const newer = loadReportById(git.repoRoot, entries[0]!.reportId);
-    const older = loadReportById(git.repoRoot, entries[1]!.reportId);
+    const newer = histMod.loadReportById(git.repoRoot, entries[0]!.reportId, useUserDir);
+    const older = histMod.loadReportById(git.repoRoot, entries[1]!.reportId, useUserDir);
     if (!older || !newer) {
       console.error('Unable to load reports for comparison.');
       return EXIT_CODES.RUNTIME_ERROR;
     }
-    const cmp = compareReports(older, newer);
+    const cmp = histMod.compareReports(older, newer);
     if (opts.json) {
       console.log(JSON.stringify(cmp, null, 2));
     } else {
-      console.log(renderComparison(cmp, { plain: opts.plain }));
+      console.log(uiMod.renderComparison(cmp, { plain: opts.plain }));
     }
     return EXIT_CODES.SUCCESS;
   }
@@ -423,9 +490,8 @@ async function handleHistoryCommand(opts: {
   if (opts.json) {
     console.log(JSON.stringify({ entries: sliced, recurringFailures: recurring, corruptFiles }, null, 2));
   } else {
-    console.log(renderHistoryList(sliced, corruptFiles, recurring, { plain: opts.plain }));
+    console.log(uiMod.renderHistoryList(sliced, corruptFiles, recurring, { plain: opts.plain }));
   }
-
   return EXIT_CODES.SUCCESS;
 }
 
@@ -433,14 +499,21 @@ async function handleReportCommand(
   reportId: string | undefined,
   opts: { json?: boolean; format?: string; out?: string; plain?: boolean },
 ): Promise<number> {
+  const [{ inspectGitRepository }, cfgMod, histMod] = await Promise.all([
+    import('../git/git-client.js'),
+    import('../policies/config.js'),
+    import('../history/history-store.js'),
+  ]);
+
   const cwd = process.cwd();
   const git = await inspectGitRepository(cwd);
-  const report = loadReportById(git.repoRoot, reportId ?? 'latest');
+  const { config } = cfgMod.loadProjectConfig(git.repoRoot);
+  const report = histMod.loadReportById(git.repoRoot, reportId ?? 'latest', config.reports.storeInUserDir);
   if (!report) {
     console.error(
       reportId
         ? `Report "${reportId}" not found.`
-        : 'No verification reports found. Run "proofrail check" first.',
+        : 'No verification reports found. Run "proofvow check" first.',
     );
     return EXIT_CODES.RUNTIME_ERROR;
   }
@@ -453,16 +526,21 @@ async function handleReportCommand(
   if (format === 'json') {
     rendered = JSON.stringify(report, null, 2);
   } else if (format === 'sarif') {
+    const { renderSarifReport } = await import('../evidence/sarif.js');
     rendered = renderSarifReport(report);
   } else if (format === 'markdown' || format === 'md') {
+    const { renderMarkdownReport } = await import('../evidence/formatters.js');
     rendered = renderMarkdownReport(report, { stale });
   } else if (format === 'html') {
+    const { renderHtmlReport } = await import('../evidence/formatters.js');
     rendered = renderHtmlReport(report, { stale });
   } else {
+    const { renderEvidenceReport } = await import('../ui/terminal.js');
     rendered = renderEvidenceReport(report, { plain: opts.plain });
   }
 
   if (opts.out) {
+    const { writeFileAtomic } = await import('../utils/fs.js');
     writeFileAtomic(opts.out, rendered + (rendered.endsWith('\n') ? '' : '\n'));
     console.log(`Exported ${format} report to: ${opts.out}`);
   } else {
@@ -473,62 +551,86 @@ async function handleReportCommand(
 
 async function handleExplainCommand(
   reportId: string | undefined,
-  opts: { ai?: boolean; json?: boolean; plain?: boolean },
+  opts: { ai?: boolean; allowRemoteAi?: boolean; json?: boolean; plain?: boolean },
 ): Promise<number> {
+  const [{ inspectGitRepository }, cfgMod, histMod, trustMod, aiMod, ollamaMod, uiMod] =
+    await Promise.all([
+      import('../git/git-client.js'),
+      import('../policies/config.js'),
+      import('../history/history-store.js'),
+      import('../security/trust-store.js'),
+      import('../providers/ai-provider.js'),
+      import('../providers/ollama-provider.js'),
+      import('../ui/terminal.js'),
+    ]);
+
   const cwd = process.cwd();
   const git = await inspectGitRepository(cwd);
-  const { config } = loadProjectConfig(git.repoRoot);
-  const report = loadReportById(git.repoRoot, reportId ?? 'latest');
+  const { config } = cfgMod.loadProjectConfig(git.repoRoot);
+  const userSettings = trustMod.loadUserSettings();
+  const report = histMod.loadReportById(git.repoRoot, reportId ?? 'latest', config.reports.storeInUserDir);
 
   if (!report) {
-    console.error('No verification report found to explain. Run "proofrail check" first.');
+    console.error('No verification report found to explain. Run "proofvow check" first.');
     return EXIT_CODES.RUNTIME_ERROR;
   }
 
-  const deterministic = new DeterministicExplainer();
+  const deterministic = new aiMod.DeterministicExplainer();
   let explanation = await deterministic.explainReport(report);
 
-  if (opts.ai || config.ai.provider === 'ollama') {
-    if (config.ai.provider === 'ollama' || opts.ai) {
-      const ollama = new OllamaProvider({
-        endpoint: config.ai.endpoint,
-        model: config.ai.model,
-      });
-      if (await ollama.isAvailable()) {
-        try {
-          explanation = await ollama.explainReport(report);
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err);
-          console.error(`[WARN] Local Ollama provider failed (${msg}); falling back to deterministic explanation.`);
-        }
-      } else if (opts.ai) {
-        console.error('[WARN] Local Ollama service is not reachable; falling back to deterministic explanation.');
+  // Only user-controlled settings or explicit --ai flag can activate Ollama;
+  // repository .proofvow.yml `ai.endpoint` is NEVER trusted for remote calls.
+  const useAi = Boolean(opts.ai || userSettings.ai.provider === 'ollama');
+  if (useAi) {
+    const endpoint = userSettings.ai.endpoint ?? 'http://127.0.0.1:11434';
+    const allowRemote = Boolean(opts.allowRemoteAi || userSettings.ai.allowRemoteEndpoint);
+    const ollama = new ollamaMod.OllamaProvider({
+      endpoint,
+      model: userSettings.ai.model ?? config.ai.model,
+      allowRemoteEndpoint: allowRemote,
+    });
+
+    if (await ollama.isAvailable()) {
+      try {
+        explanation = await ollama.explainReport(report);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error(`[WARN] Ollama provider failed (${msg}); falling back to deterministic explanation.`);
       }
+    } else if (opts.ai) {
+      console.error('[WARN] Local Ollama service is not reachable or endpoint blocked; falling back to deterministic explanation.');
     }
   }
 
   if (opts.json) {
     console.log(JSON.stringify(explanation, null, 2));
   } else {
-    console.log(renderExplanation(explanation, { plain: opts.plain }));
+    console.log(uiMod.renderExplanation(explanation, { plain: opts.plain }));
   }
   return EXIT_CODES.SUCCESS;
 }
 
 async function handleConfigCommand(opts: { json?: boolean }): Promise<number> {
-  const cwd = process.cwd();
-  const git = await inspectGitRepository(cwd);
+  const [{ inspectGitRepository }, cfgMod] = await Promise.all([
+    import('../git/git-client.js'),
+    import('../policies/config.js'),
+  ]);
+
+  const git = await inspectGitRepository(process.cwd());
   try {
-    const loaded = loadProjectConfig(git.repoRoot);
+    const loaded = cfgMod.loadProjectConfig(git.repoRoot);
     if (opts.json) {
       console.log(JSON.stringify(loaded, null, 2));
     } else {
       console.log(`Config file : ${loaded.configPath} (${loaded.exists ? 'loaded' : 'using defaults'})`);
+      for (const w of loaded.warnings) {
+        console.log(`[WARN] ${w}`);
+      }
       console.log(JSON.stringify(loaded.config, null, 2));
     }
     return EXIT_CODES.SUCCESS;
   } catch (err) {
-    if (err instanceof ConfigValidationError) {
+    if (err instanceof cfgMod.ConfigValidationError) {
       console.error(err.message);
       return EXIT_CODES.CONFIG_ERROR;
     }
@@ -537,33 +639,46 @@ async function handleConfigCommand(opts: { json?: boolean }): Promise<number> {
 }
 
 async function handleDoctorCommand(opts: { json?: boolean }): Promise<number> {
+  const [{ join }, { inspectGitRepository }, { detectProjectAndChecks }, cfgMod, trustMod, verifMod, fsMod, procMod] =
+    await Promise.all([
+      import('node:path'),
+      import('../git/git-client.js'),
+      import('../detection/project-detector.js'),
+      import('../policies/config.js'),
+      import('../security/trust-store.js'),
+      import('../verification/engine.js'),
+      import('../utils/fs.js'),
+      import('../utils/process.js'),
+    ]);
+
   const cwd = process.cwd();
   const nodeMajor = Number.parseInt(process.versions.node.split('.')[0] ?? '0', 10);
-  const gitAvailable = await isCommandAvailable('git', cwd);
+  const gitAvailable = await procMod.isCommandAvailable('git', cwd);
   const git = await inspectGitRepository(cwd);
   const { project, discoveredChecks } = detectProjectAndChecks(git.repoRoot);
 
   let configStatus: 'valid' | 'default' | 'invalid' = 'default';
   let configError: string | undefined;
   let configTrusted = false;
-  let ollamaConfigured = false;
+  let trustReason = '';
   try {
-    const loaded = loadProjectConfig(git.repoRoot);
+    const loaded = cfgMod.loadProjectConfig(git.repoRoot);
     configStatus = loaded.exists ? 'valid' : 'default';
-    configTrusted = loaded.config.trusted;
-    ollamaConfigured = loaded.config.ai.provider === 'ollama';
+    const plan = verifMod.buildVerificationPlan(git.repoRoot, discoveredChecks, loaded.config);
+    const hash = trustMod.computeExecutionConfigHash(git.repoRoot, plan.commands, loaded.rawText);
+    const trustCheck = trustMod.checkRepositoryTrust(git.repoRoot, hash);
+    configTrusted = trustCheck.trusted;
+    trustReason = trustCheck.reason;
   } catch (err) {
     configStatus = 'invalid';
     configError = err instanceof Error ? err.message : String(err);
   }
 
-  const gitignore = readTextFileSafe(join(git.repoRoot, '.gitignore')) ?? '';
-  const ignoresProofrail = /^\.proofrail\/?$/m.test(gitignore);
-
-  const ollamaAvailable = ollamaConfigured ? await new OllamaProvider().isAvailable() : false;
+  const gitignore = fsMod.readTextFileSafe(join(git.repoRoot, '.gitignore')) ?? '';
+  const ignoresProofvow = /^\.proofvow\/?$/m.test(gitignore);
 
   const diagnostics = {
-    proofrailVersion: getProofrailVersion(),
+    proofvowVersion: getProofvowVersion(),
     nodeVersion: process.versions.node,
     nodeSupported: nodeMajor >= 22,
     platform: process.platform,
@@ -577,16 +692,16 @@ async function handleDoctorCommand(opts: { json?: boolean }): Promise<number> {
     discoveredChecksCount: discoveredChecks.length,
     configStatus,
     configTrusted,
+    trustReason,
+    trustStorePath: trustMod.getTrustStorePath(),
     configError,
-    ignoresProofrail,
-    ollamaConfigured,
-    ollamaAvailable,
+    ignoresProofvow,
   };
 
   if (opts.json) {
     console.log(JSON.stringify(diagnostics, null, 2));
   } else {
-    console.log('\nPROOFRAIL DOCTOR');
+    console.log('\nPROOFVOW DOCTOR');
     console.log('='.repeat(64));
     console.log(`[${diagnostics.nodeSupported ? 'OK' : 'WARN'}] Node.js         : v${diagnostics.nodeVersion} (requires >= 22)`);
     console.log(`[${gitAvailable ? 'OK' : 'FAIL'}] Git binary      : ${gitAvailable ? 'available' : 'not found on PATH'}`);
@@ -594,14 +709,12 @@ async function handleDoctorCommand(opts: { json?: boolean }): Promise<number> {
     console.log(`[OK] Project         : ${project.projectType} (${project.packageManager})`);
     console.log(`[${project.hasNodeModules || !project.hasPackageJson ? 'OK' : 'WARN'}] Dependencies    : ${project.hasNodeModules ? 'node_modules present' : 'node_modules missing'}`);
     console.log(`[OK] Discovered      : ${discoveredChecks.length} check command(s)`);
-    console.log(`[${configStatus === 'invalid' ? 'FAIL' : 'OK'}] Configuration   : ${configStatus}${configTrusted ? ' (trusted)' : ' (untrusted)'}`);
+    console.log(`[${configStatus === 'invalid' ? 'FAIL' : 'OK'}] Configuration   : ${configStatus}`);
+    console.log(`[${configTrusted ? 'OK' : 'INFO'}] User Trust      : ${configTrusted ? 'approved in user-local store' : 'not yet approved (run "proofvow trust")'}`);
     if (configError) {
       console.log(`       ${configError}`);
     }
-    console.log(`[${ignoresProofrail ? 'OK' : 'INFO'}] .gitignore      : ${ignoresProofrail ? '.proofrail/ is ignored' : '.proofrail/ not listed in .gitignore'}`);
-    if (ollamaConfigured) {
-      console.log(`[${ollamaAvailable ? 'OK' : 'WARN'}] Ollama (local)  : ${ollamaAvailable ? 'reachable' : 'not reachable'}`);
-    }
+    console.log(`[${ignoresProofvow ? 'OK' : 'INFO'}] .gitignore      : ${ignoresProofvow ? '.proofvow/ is ignored' : '.proofvow/ not listed in .gitignore'}`);
     console.log('');
   }
 
@@ -612,29 +725,42 @@ export function createCliProgram(): Command {
   const program = new Command();
 
   program
-    .name('proofrail')
-    .description('Independent local-first CLI verification layer for code changes. Trust the evidence, not the agent.')
-    .version(getProofrailVersion(), '-v, --version', 'Display Proofrail version')
+    .name('proofvow')
+    .description('Independent local-first CLI verification layer for AI-assisted and human development. Trust the evidence, not the agent.')
+    .version(getProofvowVersion(), '-v, --version', 'Display ProofVow version')
     .option('--plain', 'Plain-text, screen-reader-friendly output without colors or spinners')
     .action(async (opts: { plain?: boolean }) => {
-      const code = await handleHomeCommand(opts);
-      process.exitCode = code;
+      process.exitCode = await handleHomeCommand(opts);
     });
 
   program
     .command('init')
-    .description('Initialize .proofrail.yml in the current repository')
-    .option('-f, --force', 'Overwrite existing .proofrail.yml')
-    .option('--trust', 'Mark the generated configuration as trusted')
+    .description('Initialize .proofvow.yml in the current repository')
+    .option('-f, --force', 'Overwrite existing .proofvow.yml')
+    .option('--trust', 'Approve discovered commands in your user-local trust store')
     .option('-y, --yes', 'Accept default non-interactive prompts (e.g. .gitignore update)')
     .action(async (opts) => {
       process.exitCode = await handleInitCommand(opts);
     });
 
   program
+    .command('trust')
+    .description('Approve the current repository execution configuration in your user-local trust store')
+    .action(async () => {
+      process.exitCode = await handleTrustCommand(false);
+    });
+
+  program
+    .command('untrust')
+    .description('Revoke user-local trust approval for the current repository')
+    .action(async () => {
+      process.exitCode = await handleTrustCommand(true);
+    });
+
+  program
     .command('check')
-    .description('Run independent verification checks, risk analysis, security scan, and policy evaluation')
-    .option('--staged', 'Inspect staged changes only')
+    .description('Run independent verification checks, tamper/risk analysis, security scan, and policy evaluation')
+    .option('--staged', 'Verify exact staged Git index snapshot')
     .option('--all', 'Run full verification across the repository')
     .option('--base <ref>', 'Diff changes against a base Git ref (e.g. main)')
     .option('--affected', 'In monorepos, run checks scoped to affected workspace packages only')
@@ -643,6 +769,7 @@ export function createCliProgram(): Command {
     .option('--out <file>', 'Write formatted report to a file path')
     .option('--dry-run', 'Preview planned checks, risks, and security findings without executing commands')
     .option('--trust', 'Explicitly approve executing discovered project commands for this run')
+    .option('--allow-policy-change', 'Acknowledge and allow modified .proofvow.yml / CI / script tamper findings')
     .option('--parallel', 'Execute independent verification checks in parallel')
     .option('--timeout <seconds>', 'Override per-check command timeout in seconds')
     .option('--plain', 'Plain-text output without colors or spinners')
@@ -653,13 +780,17 @@ export function createCliProgram(): Command {
 
   const hookCmd = program
     .command('hook')
-    .description('Manage optional local Git hooks for Proofrail');
+    .description('Manage optional local Git hooks for ProofVow');
 
   hookCmd
     .command('install')
     .description('Install a non-destructive pre-commit hook (.git/hooks/pre-commit)')
-    .option('-f, --force', 'Overwrite an existing non-Proofrail pre-commit hook')
+    .option('-f, --force', 'Overwrite an existing non-ProofVow pre-commit hook')
     .action(async (opts: { force?: boolean }) => {
+      const [{ inspectGitRepository }, { installPreCommitHook }] = await Promise.all([
+        import('../git/git-client.js'),
+        import('../git/hooks.js'),
+      ]);
       const git = await inspectGitRepository(process.cwd());
       const res = installPreCommitHook(git.repoRoot, { force: Boolean(opts.force) });
       if (res.ok) {
@@ -673,8 +804,12 @@ export function createCliProgram(): Command {
 
   hookCmd
     .command('uninstall')
-    .description('Remove the Proofrail-managed pre-commit hook')
+    .description('Remove the ProofVow-managed pre-commit hook')
     .action(async () => {
+      const [{ inspectGitRepository }, { uninstallPreCommitHook }] = await Promise.all([
+        import('../git/git-client.js'),
+        import('../git/hooks.js'),
+      ]);
       const git = await inspectGitRepository(process.cwd());
       const res = uninstallPreCommitHook(git.repoRoot);
       if (res.ok) {
@@ -692,7 +827,7 @@ export function createCliProgram(): Command {
 
   ciCmd
     .command('init')
-    .description('Generate a least-privilege GitHub Actions PR verification workflow (.github/workflows/proofrail.yml)')
+    .description('Generate a least-privilege GitHub Actions PR verification workflow (.github/workflows/proofvow.yml)')
     .option('-f, --force', 'Overwrite existing workflow file')
     .option('--branch <name>', 'Target branch for pull_request trigger (defaults to current branch or main)')
     .action(async (opts) => {
@@ -701,7 +836,7 @@ export function createCliProgram(): Command {
 
   program
     .command('status')
-    .description('Show repository state, detected project type, configuration status, and latest verification result')
+    .description('Show repository state, detected project type, trust status, and latest verification result')
     .option('--json', 'Output JSON')
     .option('--plain', 'Plain-text output')
     .action(async (opts) => {
@@ -734,6 +869,7 @@ export function createCliProgram(): Command {
     .command('explain [id]')
     .description('Explain verification results and recommended next steps')
     .option('--ai', 'Use configured local Ollama provider if available (advisory only)')
+    .option('--allow-remote-ai', 'Explicitly allow non-loopback AI endpoint configured in user settings')
     .option('--json', 'Output JSON')
     .option('--plain', 'Plain-text output')
     .action(async (id: string | undefined, opts) => {
@@ -742,7 +878,7 @@ export function createCliProgram(): Command {
 
   program
     .command('config')
-    .description('Validate and display the resolved Proofrail configuration')
+    .description('Validate and display the resolved ProofVow configuration')
     .option('--json', 'Output JSON')
     .action(async (opts) => {
       process.exitCode = await handleConfigCommand(opts);
@@ -750,7 +886,7 @@ export function createCliProgram(): Command {
 
   program
     .command('doctor')
-    .description('Check local environment, Git state, tooling, and configuration health')
+    .description('Check local environment, Git state, tooling, trust store, and configuration health')
     .option('--json', 'Output JSON')
     .action(async (opts) => {
       process.exitCode = await handleDoctorCommand(opts);

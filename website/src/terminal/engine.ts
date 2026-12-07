@@ -7,14 +7,15 @@ export interface CommandEvaluation {
 }
 
 export const SUGGESTED_COMMANDS = [
-  'proofrail check',
-  'proofrail check --all',
-  'proofrail ci init',
-  'proofrail status',
-  'proofrail explain',
-  'proofrail report',
-  'proofrail history',
-  'proofrail doctor',
+  'proofvow check',
+  'proofvow check --all',
+  'proofvow trust',
+  'proofvow ci init',
+  'proofvow status',
+  'proofvow explain',
+  'proofvow report',
+  'proofvow history',
+  'proofvow doctor',
   'help',
 ] as const;
 
@@ -27,7 +28,8 @@ export function evaluateTerminalCommand(
     return { lines: [] };
   }
 
-  const lower = input.toLowerCase();
+  // Accept both proofvow and legacy proofrail command prefixes in the demo
+  const lower = input.toLowerCase().replace(/^proofvow\b/, 'proofrail');
 
   if (lower === 'clear') {
     return { clear: true, lines: [] };
@@ -36,19 +38,20 @@ export function evaluateTerminalCommand(
   if (lower === 'help') {
     return {
       lines: [
-        { text: 'Proofrail Interactive Terminal Simulation — Available Commands:', tone: 'info' },
-        { text: '  proofrail                 Show interactive home summary', tone: 'default' },
-        { text: '  proofrail init            Preview .proofrail.yml initialization', tone: 'default' },
-        { text: '  proofrail check           Verify changed files in active scenario', tone: 'default' },
-        { text: '  proofrail check --all     Run full repository verification', tone: 'default' },
-        { text: '  proofrail check --dry-run Preview plan without running commands', tone: 'default' },
-        { text: '  proofrail check --json    Output simulated JSON evidence report', tone: 'default' },
-        { text: '  proofrail status          Show repo, branch, and trust status', tone: 'default' },
-        { text: '  proofrail history         View saved local verification history', tone: 'default' },
-        { text: '  proofrail report          Inspect latest evidence report JSON', tone: 'default' },
-        { text: '  proofrail explain         Deterministic explanation & next steps', tone: 'default' },
-        { text: '  proofrail doctor          Check local environment health', tone: 'default' },
-        { text: '  proofrail --version       Display CLI version', tone: 'default' },
+        { text: 'ProofVow Interactive Terminal Simulation — Available Commands:', tone: 'info' },
+        { text: '  proofvow                  Show interactive home summary', tone: 'default' },
+        { text: '  proofvow init             Preview .proofvow.yml initialization', tone: 'default' },
+        { text: '  proofvow trust            Preview out-of-repo trust approval', tone: 'default' },
+        { text: '  proofvow check            Verify changed files in active scenario', tone: 'default' },
+        { text: '  proofvow check --all      Run full repository verification', tone: 'default' },
+        { text: '  proofvow check --dry-run  Preview plan without running commands', tone: 'default' },
+        { text: '  proofvow check --json     Output simulated JSON evidence report', tone: 'default' },
+        { text: '  proofvow status           Show repo, branch, and trust status', tone: 'default' },
+        { text: '  proofvow history          View saved local verification history', tone: 'default' },
+        { text: '  proofvow report           Inspect latest evidence report JSON', tone: 'default' },
+        { text: '  proofvow explain          Deterministic explanation & next steps', tone: 'default' },
+        { text: '  proofvow doctor           Check local environment health', tone: 'default' },
+        { text: '  proofvow --version        Display CLI version', tone: 'default' },
         { text: '  clear                     Clear terminal output', tone: 'default' },
       ],
     };
@@ -63,7 +66,7 @@ export function evaluateTerminalCommand(
   if (lower === 'proofrail' || lower === 'proofrail status') {
     return {
       lines: [
-        { text: `PROOFRAIL v${SITE.version}  —  Trust the evidence, not the agent.`, tone: 'info' },
+        { text: `PROOFVOW v${SITE.version}  —  Trust the evidence, not the agent.`, tone: 'info' },
         { text: '------------------------------------------------------------', tone: 'muted' },
         { text: `Repository    : ${scenario.repoName}`, tone: 'default' },
         { text: `Git branch    : ${scenario.branch} (${scenario.commit})`, tone: 'default' },
@@ -75,12 +78,21 @@ export function evaluateTerminalCommand(
     };
   }
 
+  if (lower === 'proofrail trust') {
+    return {
+      lines: [
+        { text: `Approved commands for ${scenario.repoName} in user-local trust store (~/.config/proofvow/trust.json).`, tone: 'pass' },
+        { text: 'Note: Approval automatically invalidates if scripts, commands, or .proofvow.yml change.', tone: 'muted' },
+      ],
+    };
+  }
+
   if (lower === 'proofrail init') {
     return {
       lines: [
-        { text: `Created ${scenario.repoName}/.proofrail.yml (simulated)`, tone: 'pass', delayMs: 80 },
-        { text: 'Updated .gitignore to exclude .proofrail/ local reports', tone: 'muted', delayMs: 80 },
-        { text: 'Tip: Review discovered scripts and set trusted: true or pass --trust.', tone: 'info', delayMs: 60 },
+        { text: `Created ${scenario.repoName}/.proofvow.yml (simulated)`, tone: 'pass', delayMs: 80 },
+        { text: 'Updated .gitignore to exclude .proofvow/ local reports', tone: 'muted', delayMs: 80 },
+        { text: 'Tip: Review discovered scripts, then run "proofvow trust" or pass --trust.', tone: 'info', delayMs: 60 },
       ],
     };
   }
@@ -88,9 +100,9 @@ export function evaluateTerminalCommand(
   if (lower === 'proofrail ci init') {
     return {
       lines: [
-        { text: `Created GitHub Actions workflow: ${scenario.repoName}/.github/workflows/proofrail.yml (simulated)`, tone: 'pass', delayMs: 80 },
+        { text: `Created GitHub Actions workflow: ${scenario.repoName}/.github/workflows/proofvow.yml (simulated)`, tone: 'pass', delayMs: 80 },
         { text: 'Security note: Uses least-privilege "contents: read" and "pull_request" trigger.', tone: 'info', delayMs: 70 },
-        { text: 'Uploads .proofrail/reports/ and Markdown summary as workflow artifacts.', tone: 'muted', delayMs: 60 },
+        { text: 'Uploads .proofvow/reports/ and Markdown summary as workflow artifacts.', tone: 'muted', delayMs: 60 },
       ],
     };
   }
@@ -147,13 +159,13 @@ export function evaluateTerminalCommand(
   if (lower === 'proofrail doctor') {
     return {
       lines: [
-        { text: 'PROOFRAIL DOCTOR (recorded from bowling220/proofrail)', tone: 'info' },
+        { text: 'PROOFVOW DOCTOR (recorded from bowling220/proofvow)', tone: 'info' },
         { text: '[OK] Node.js         : v24.11.1 (requires >= 22)', tone: 'pass' },
         { text: '[OK] Git binary      : available', tone: 'pass' },
         { text: `[OK] Git repository  : ${scenario.repoName} (${scenario.branch})`, tone: 'pass' },
         { text: `[OK] Project         : ${scenario.projectType}`, tone: 'pass' },
-        { text: '[OK] Configuration   : valid (.proofrail.yml)', tone: 'pass' },
-        { text: '[OK] .gitignore      : .proofrail/ is ignored', tone: 'pass' },
+        { text: '[OK] Configuration   : valid (.proofvow.yml)', tone: 'pass' },
+        { text: '[OK] .gitignore      : .proofvow/ is ignored', tone: 'pass' },
       ],
     };
   }
@@ -161,7 +173,7 @@ export function evaluateTerminalCommand(
   return {
     lines: [
       {
-        text: `Command not supported in browser simulation: "${input}". Type "help" to list supported Proofrail commands.`,
+        text: `Command not supported in browser simulation: "${input}". Type "help" to list supported ProofVow commands.`,
         tone: 'warn',
       },
     ],

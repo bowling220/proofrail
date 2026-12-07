@@ -20,11 +20,11 @@ export function DocsPage() {
         <div style={{ marginBottom: 36 }}>
           <div className="eyebrow">Documentation</div>
           <h1 className="h1" style={{ fontSize: 'clamp(1.9rem, 3.6vw, 2.75rem)' }}>
-            Proofrail CLI Documentation
+            ProofVow CLI Documentation
           </h1>
           <p className="lead">
-            Accurate documentation reflecting the current Phase 1 implementation. Unreleased
-            features are explicitly marked as planned.
+            Accurate documentation reflecting the security-hardened ProofVow 0.1.0-beta.1
+            implementation, including threat model, trust store, and honest limitations.
           </p>
         </div>
 

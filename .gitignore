@@ -4,6 +4,7 @@ website/node_modules/
 website/dist/
 *.tsbuildinfo
 coverage/
+.proofvow/
 .proofrail/
 *.tgz
 .env

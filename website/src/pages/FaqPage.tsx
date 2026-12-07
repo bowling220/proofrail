@@ -2,32 +2,28 @@ import { usePageTitle } from '../hooks/usePageTitle';
 
 const FAQS = [
   {
-    q: 'Is Proofrail an AI coding agent?',
-    a: 'No. Proofrail does not write code for you. It is an independent, local-first verification CLI that runs real checks, deterministic risk analysis, security heuristics, and project policies on code written by AI agents or humans.',
+    q: 'Is ProofVow an AI coding agent?',
+    a: 'No. ProofVow does not write code for you. It is an independent, local-first verification CLI that runs real checks, tamper detection, risk/security heuristics, and baseline policies on code written by AI agents or humans.',
   },
   {
-    q: 'Does Proofrail require an AI model, API key, or cloud account?',
-    a: 'No. All core functionality runs locally and offline after installation with zero accounts, zero paid APIs, and zero telemetry. Optional local Ollama explanations are supported via proofrail explain --ai, but AI never decides whether checks pass.',
+    q: 'Does ProofVow require an AI model, API key, or cloud account?',
+    a: 'No. All core functionality runs locally and offline after installation with zero accounts, zero paid APIs, and zero telemetry. Optional loopback-only Ollama explanations are supported via proofvow explain --ai, and AI never determines pass/fail.',
   },
   {
-    q: 'Does Proofrail send my source code anywhere?',
-    a: 'Never. Source code, Git diffs, command output, and JSON evidence reports stay on your local machine under .proofrail/reports/.',
+    q: 'Can a repository set trusted: true in .proofvow.yml to bypass execution approval?',
+    a: 'No. ProofVow ignores repository-level trusted: true settings. Execution trust is stored exclusively in your user-local trust store (~/.config/proofvow/trust.json) and automatically invalidates if scripts, commands, or config change.',
   },
   {
-    q: 'Can I install Proofrail from npm right now?',
-    a: 'Yes! Proofrail 0.1.0-beta.1 is live on npm. Run "npm install -g proofrail@beta" or try it immediately with "npx proofrail@beta --help" on Node.js 22+.',
+    q: 'Can I install ProofVow from npm right now?',
+    a: 'ProofVow 0.1.0-beta.1 is prepared and verified locally; npm publication awaits founder approval. Today you can build and link directly from source with Node.js 22+.',
   },
   {
-    q: 'Does Proofrail guarantee my code is bug-free or completely secure?',
-    a: 'No. Passing checks prove that configured commands exited with code 0 at verification time, and built-in security checks are lightweight local heuristics—not a complete security audit. Unsigned local reports use SHA-256 fingerprints to detect drift, not cryptographic tamper-proofing.',
+    q: 'Does ProofVow guarantee my code is bug-free or completely secure?',
+    a: 'No. Passing checks prove configured commands exited cleanly at verification time. Heuristic security and tamper checks cannot catch every logic bug or vulnerability, temporary Git snapshots are not a kernel sandbox, and unsigned local reports are not cryptographically tamper-proof.',
   },
   {
-    q: 'How does Proofrail prevent untrusted repositories from running malicious scripts?',
-    a: 'Proofrail refuses to execute discovered or configured project commands unless you pass --trust, confirm interactively, or explicitly set trusted: true in .proofrail.yml after reviewing the repository.',
-  },
-  {
-    q: 'Which languages and package managers are supported today?',
-    a: 'Phase 1 provides first-class detection for JavaScript and TypeScript projects using npm, pnpm, Yarn, and Bun (including monorepo workspaces). Python, Rust, and Go repositories are recognized by GenericAdapter and can be verified today via customChecks in .proofrail.yml while dedicated adapters are built in Phase 2.',
+    q: 'What happened to the earlier Proofrail name?',
+    a: 'During our Phase 2 brand audit we identified existing projects using "ProofRail™" in the adjacent AI evidence space, so we rebranded to ProofVow while keeping automatic fallback reading for legacy .proofrail.yml configs and reports.',
   },
 ] as const;
 

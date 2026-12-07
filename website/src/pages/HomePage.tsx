@@ -53,14 +53,14 @@ const FEATURES = [
     title: 'Project policies',
     status: 'Implemented',
     description:
-      'Define Zod-validated .proofrail.yml rules tying sensitive paths to required verification checks and configurable severity thresholds.',
+      'Define Zod-validated .proofvow.yml rules tying sensitive paths to required verification checks and configurable severity thresholds.',
   },
   {
     icon: FileCheck2,
     title: 'Evidence reports',
     status: 'Implemented',
     description:
-      'Saves structured JSON records under .proofrail/reports/ with exit codes, durations, SHA-256 drift fingerprints, and local history.',
+      'Saves structured JSON records under .proofvow/reports/ with exit codes, durations, SHA-256 drift fingerprints, and local history.',
   },
   {
     icon: Lock,
@@ -103,9 +103,9 @@ export function HomePage() {
               <h1 className="h1">{SITE.headline}</h1>
 
               <p className="lead">
-                Proofrail independently verifies your code changes, runs real checks, identifies
-                risks and generates evidence you can trust — regardless of which coding agent you
-                use.
+                ProofVow independently verifies your code changes against exact Git snapshots,
+                detects policy and test tampering, enforces user-controlled trust, and generates
+                structured evidence — regardless of which coding agent wrote the code.
               </p>
 
               <div className="hero-cta">
@@ -143,7 +143,7 @@ export function HomePage() {
           <div className="eyebrow">Agent-Independent Layer</div>
           <h2 className="h2">Works alongside any coding workflow</h2>
           <p className="lead" style={{ maxWidth: '68ch' }}>
-            Because Proofrail operates directly on your local Git repository and project scripts,
+            Because ProofVow operates directly on your local Git repository and project scripts,
             it verifies changes identically regardless of which AI agent or editor produced them.
           </p>
 
@@ -156,7 +156,7 @@ export function HomePage() {
           </div>
 
           <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 14 }}>
-            Names are listed to illustrate Git-based workflow compatibility. Proofrail has no
+            Names are listed to illustrate Git-based workflow compatibility. ProofVow has no
             official partnership with or endorsement from these tool vendors.
           </p>
         </div>
@@ -168,7 +168,7 @@ export function HomePage() {
           <div className="eyebrow">How It Works</div>
           <h2 className="h2">Three steps from diff to verifiable evidence</h2>
           <p className="lead" style={{ marginBottom: 32 }}>
-            Proofrail sits between code generation and your commit or pull request.
+            ProofVow sits between code generation and your commit or pull request.
           </p>
 
           <WorkflowDiagram />
@@ -179,15 +179,15 @@ export function HomePage() {
               <h3 className="h3">Develop normally</h3>
               <p className="muted" style={{ marginTop: 10, fontSize: '0.93rem' }}>
                 Write or generate code with Gemini CLI, Codex, Claude Code, Cursor, or by hand.
-                Proofrail requires no editor plugins or agent lock-in.
+                ProofVow requires no editor plugins or agent lock-in.
               </p>
             </div>
 
             <div className="panel">
-              <div className="eyebrow">02 — Run Proofrail</div>
+              <div className="eyebrow">02 — Run ProofVow</div>
               <h3 className="h3">Execute real verification</h3>
               <p className="muted" style={{ marginTop: 10, fontSize: '0.93rem' }}>
-                Proofrail inspects your Git diff, applies project policies, scans for risks and
+                ProofVow inspects your Git diff, applies project policies, scans for risks and
                 secrets, and runs your actual test, typecheck, lint, and build commands.
               </p>
             </div>
@@ -210,7 +210,7 @@ export function HomePage() {
           <div className="eyebrow">Core Capabilities</div>
           <h2 className="h2">Built for evidence, safety, and honesty</h2>
           <p className="lead" style={{ marginBottom: 32 }}>
-            Every capability below reflects the actual Phase 1 CLI implementation—never fabricated
+            Every capability below reflects the actual ProofVow CLI implementation—never fabricated
             results, never marking skipped checks as passed.
           </p>
 
@@ -239,35 +239,52 @@ export function HomePage() {
         <div className="container">
           <div className="grid-2" style={{ alignItems: 'center' }}>
             <div>
-              <div className="eyebrow">Quick Start · Public Beta</div>
-              <h2 className="h2">Install globally in seconds</h2>
+              <div className="eyebrow">Quick Start · Development Beta</div>
+              <h2 className="h2">Verify locally in 60 seconds</h2>
               <p className="lead">
-                Proofrail <code>0.1.0-beta.1</code> is live on npm for Node.js 22+ on Windows,
-                macOS, and Linux. Zero accounts, zero API keys, and zero telemetry.
+                ProofVow <code>0.1.0-beta.1</code> is a development beta awaiting independent
+                security review and is <strong>not yet published on npm</strong>. Build from source
+                with Node.js 22+ on Windows, macOS, or Linux with zero accounts and zero telemetry.
+              </p>
+              <p
+                style={{
+                  marginTop: 14,
+                  padding: '12px 14px',
+                  background: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-default)',
+                  borderRadius: 'var(--radius-sm)',
+                  fontSize: '0.88rem',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <strong style={{ color: 'var(--text-primary)' }}>Legacy Proofrail Warning:</strong>{' '}
+                Do not install legacy <code>proofrail</code> npm releases (<code>0.1.0-beta.1</code>{' '}
+                / <code>0.1.0-beta.2</code>). They contain known security and verification-integrity
+                limitations resolved in ProofVow.
               </p>
               <div style={{ display: 'flex', gap: 12, marginTop: 24, flexWrap: 'wrap' }}>
                 <Link to="/docs" className="btn btn-primary">
                   Read Documentation
                 </Link>
                 <a
-                  href={SITE.npmPackageUrl}
+                  href={SITE.githubRepoUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="btn btn-secondary"
                 >
-                  View on npm
+                  View Source on GitHub
                 </a>
               </div>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <CodeBlock
-                title="Install from npm (live now)"
-                code={`npm install -g proofrail@beta\ncd your-project\nproofrail init\nproofrail check --trust`}
+                title="Build & install from source (available now)"
+                code={`git clone ${SITE.githubRepoUrl}.git\ncd proofvow\nnpm install && npm run build && npm link\nproofvow --version`}
               />
               <CodeBlock
-                title="Or run instantly with npx"
-                code={`npx proofrail@beta --help\nnpx proofrail@beta check --dry-run`}
+                title="Planned global npm workflow (NOT yet published)"
+                code={`# Not yet published on npm — awaits independent security review\nnpm install -g proofvow@beta\ncd your-project\nproofvow init\nproofvow trust\nproofvow check`}
               />
             </div>
           </div>
@@ -281,16 +298,15 @@ export function HomePage() {
             <div className="eyebrow">Open Source &amp; Technical Co-Founder</div>
             <h2 className="h2">Help build the future of trustworthy AI development.</h2>
             <p className="lead">
-              Proofrail is an early-stage, bootstrapped open-source startup. We are looking for
-              early testers, open-source contributors, and a hands-on technical co-founder who
-              cares deeply about software reliability and developer infrastructure.
+              ProofVow is an early-stage, bootstrapped open-source startup. We are looking for
+              security researchers, early testers, and a hands-on technical co-founder.
             </p>
             <div style={{ display: 'flex', gap: 12, marginTop: 24, flexWrap: 'wrap' }}>
               <Link to="/community" className="btn btn-primary">
                 Join the Community
               </Link>
               <Link to="/about" className="btn btn-secondary">
-                About Proofrail
+                About ProofVow
               </Link>
             </div>
           </div>

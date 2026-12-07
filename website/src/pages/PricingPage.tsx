@@ -7,53 +7,53 @@ const TIERS = [
     name: 'Community',
     price: 'Free',
     period: 'Open source · Local-first',
-    status: 'Available in Phase 1 (source)',
+    status: 'Available (Source / Beta Prep)',
     highlight: true,
     description:
-      'Everything individual developers and open-source teams need to verify code locally with zero accounts or telemetry.',
+      'Permanent free open-source CLI for individual developers and open-source maintainers. Zero accounts, zero telemetry, zero paid APIs.',
     features: [
-      'Open-source core',
-      'Local verification engine',
-      'Git change analysis',
-      'Project policies (.proofrail.yml)',
-      'Local evidence reports & history',
-      'No mandatory account',
+      'Full open-source CLI (proofvow)',
+      'Out-of-repo user trust store & env sanitization',
+      'Exact staged Git snapshot verification',
+      'Tamper, risk, and secret heuristics',
+      'Project policies (.proofvow.yml)',
+      'Local JSON, Markdown, HTML, and SARIF reports',
     ],
-    ctaLabel: 'Get Started Locally',
+    ctaLabel: 'Read Documentation',
     ctaTo: '/docs',
   },
   {
-    name: 'Pro',
-    price: '$19',
-    period: 'Proposed / month',
+    name: 'Teams',
+    price: '$15–$25',
+    period: 'Proposed / active seat / month',
     status: 'Planned (Phase 3)',
     highlight: false,
     description:
-      'Proposed commercial tier for power users who want deeper cross-run insights and agent verification reporting.',
+      'Proposed future tier for engineering teams needing org-wide tamper-proof policies and centralized PR verification evidence.',
     features: [
       'Everything in Community',
-      'Advanced analysis',
-      'Historical analytics',
-      'Agent usage reporting',
-      'Advanced integrations',
+      'Organization-wide policy enforcement',
+      'Centralized verification history & team dashboards',
+      'Signed PR evidence attestations',
+      'GitHub App & team workflow integrations',
     ],
     ctaLabel: 'Follow Roadmap',
     ctaTo: '/roadmap',
   },
   {
-    name: 'Team',
-    price: '$39',
-    period: 'Proposed / user / month',
+    name: 'Enterprise',
+    price: 'Custom',
+    period: 'Future annual / self-hosted licensing',
     status: 'Planned (Phase 3)',
     highlight: false,
     description:
-      'Proposed tier for engineering organizations standardizing verification evidence across teams and repositories.',
+      'Proposed future offering for organizations requiring self-hosted deployment, enterprise SSO, and compliance audit packs.',
     features: [
-      'Everything in Pro',
-      'Shared organizational policies',
-      'Team dashboards',
-      'Centralized verification history',
-      'Business integrations',
+      'Everything in Teams',
+      'Self-hosted Docker / Kubernetes deployment',
+      'SAML / OIDC SSO & role-based access control',
+      'Compliance-ready verification audit exports',
+      'Dedicated engineering & security support',
     ],
     ctaLabel: 'Join Community',
     ctaTo: '/community',
@@ -68,12 +68,12 @@ export function PricingPage() {
       <div className="container">
         <div className="eyebrow">Pricing</div>
         <h1 className="h1" style={{ fontSize: 'clamp(2rem, 3.8vw, 2.9rem)' }}>
-          Open-source core, transparent future tiers
+          Free open-source CLI, transparent future team tiers
         </h1>
         <p className="lead" style={{ marginBottom: 36 }}>
-          The Proofrail Community CLI is free and open source. Pro and Team editions are planned
-          for Phase 3; proposed prices are hypotheses subject to change based on early-user
-          feedback. No checkout or subscription billing exists today.
+          The ProofVow Community CLI is permanently free and open source for individual developers
+          and open-source teams. Teams and Enterprise tiers are planned for Phase 3; proposed
+          pricing is provisional and no checkout or subscription infrastructure exists today.
         </p>
 
         <div className="grid-3">
@@ -94,10 +94,10 @@ export function PricingPage() {
                 </div>
 
                 <div style={{ marginTop: 18 }}>
-                  <span style={{ fontSize: '2.2rem', fontWeight: 700, letterSpacing: '-0.03em' }}>
+                  <span style={{ fontSize: '2.1rem', fontWeight: 700, letterSpacing: '-0.03em' }}>
                     {tier.price}
                   </span>
-                  <span className="muted" style={{ marginLeft: 8, fontSize: '0.88rem' }}>
+                  <span className="muted" style={{ marginLeft: 8, fontSize: '0.86rem' }}>
                     {tier.period}
                   </span>
                 </div>
@@ -141,10 +141,10 @@ export function PricingPage() {
 
         <div className="panel" style={{ marginTop: 28 }}>
           <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-            <strong style={{ color: 'var(--text-primary)' }}>Our commitment:</strong> Core local
-            verification will remain free, offline-capable, and open source. Pricing for Pro and
-            Team tiers is provisional and will be validated with real users during Phase 2 before
-            any commercial infrastructure is built.
+            <strong style={{ color: 'var(--text-primary)' }}>No individual paywall:</strong> We
+            removed the earlier proposed individual paid subscription. Individual developers keep
+            the full local verification CLI free forever; future commercial revenue targets team
+            governance and enterprise compliance once community adoption is validated.
           </p>
         </div>
       </div>
