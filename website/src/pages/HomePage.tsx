@@ -109,9 +109,12 @@ export function HomePage() {
               </p>
 
               <div className="hero-cta">
-                <Link to="/demo" className="btn btn-primary">
-                  Try Interactive Demo
+                <Link to="/teams-demo" className="btn btn-primary">
+                  Explore Teams Demo
                   <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+                <Link to="/demo" className="btn btn-secondary">
+                  CLI Replay
                 </Link>
                 <a
                   href={SITE.githubRepoUrl}

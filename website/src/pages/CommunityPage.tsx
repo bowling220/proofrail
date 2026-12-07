@@ -54,6 +54,47 @@ export function CommunityPage() {
             product direction, business development, testing, marketing, and community growth.
           </p>
 
+          <div
+            style={{
+              marginTop: 20,
+              padding: '16px 18px',
+              background: 'var(--bg-elevated)',
+              border: '1px solid var(--border-default)',
+              borderRadius: 'var(--radius-sm)',
+            }}
+          >
+            <h3 className="h3" style={{ marginBottom: 8, fontSize: '1.02rem' }}>
+              What Is Already Built &amp; Proposed Revenue Model
+            </h3>
+            <ul
+              style={{
+                margin: 0,
+                paddingLeft: 18,
+                color: 'var(--text-secondary)',
+                fontSize: '0.9rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              <li>
+                <strong style={{ color: 'var(--text-primary)' }}>Open-Source Community CLI (MIT):</strong>{' '}
+                Working local-first verification CLI with out-of-repo trust, staged Git snapshots, tamper/secret heuristics, and cross-platform CI.
+              </li>
+              <li>
+                <strong style={{ color: 'var(--text-primary)' }}>Private Commercial Teams MVP:</strong>{' '}
+                Separate private Cloudflare Workers + D1 multi-tenant SaaS MVP with GitHub OAuth, server-side subscription paywall, Stripe test-mode billing, CLI report ingestion, and a{' '}
+                <a href="#/teams-demo" style={{ color: '#34d399' }}>live public interactive demo</a>.
+              </li>
+              <li>
+                <strong style={{ color: 'var(--text-primary)' }}>Proposed Open-Core Revenue Model:</strong>{' '}
+                Free permanent Community CLI + proposed <strong>Teams Starter ($49/mo · up to 5 devs)</strong>,{' '}
+                <strong>Teams Business ($199/mo · up to 20 devs)</strong>, and future custom <strong>Enterprise</strong> licensing.
+                (Early-access MVP only — awaiting independent security review before live payments.)
+              </li>
+            </ul>
+          </div>
+
           <div style={{ marginTop: 20 }}>
             <h3 className="h3" style={{ marginBottom: 10 }}>
               Desired Experience

@@ -11,6 +11,7 @@ import { PricingPage } from './pages/PricingPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { ProductPage } from './pages/ProductPage';
 import { RoadmapPage } from './pages/RoadmapPage';
+import { TeamsDemoPage } from './pages/TeamsDemoPage';
 
 export function App() {
   return (
@@ -20,6 +21,7 @@ export function App() {
           <Route index element={<HomePage />} />
           <Route path="product" element={<ProductPage />} />
           <Route path="demo" element={<DemoPage />} />
+          <Route path="teams-demo" element={<TeamsDemoPage />} />
           <Route path="docs" element={<DocsPage />} />
           <Route path="pricing" element={<PricingPage />} />
           <Route path="roadmap" element={<RoadmapPage />} />

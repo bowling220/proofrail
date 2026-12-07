@@ -6,10 +6,10 @@ import { ProofrailLogo } from './ProofrailLogo';
 
 const NAV_ITEMS = [
   { label: 'Product', to: '/product' },
-  { label: 'How It Works', to: '/demo' },
+  { label: 'Teams Demo', to: '/teams-demo' },
+  { label: 'CLI Demo', to: '/demo' },
   { label: 'Documentation', to: '/docs' },
   { label: 'Pricing', to: '/pricing' },
-  { label: 'Roadmap', to: '/roadmap' },
   { label: 'Community', to: '/community' },
 ] as const;
 
@@ -46,8 +46,8 @@ export function Navbar() {
             GitHub
             <ExternalLink size={13} aria-hidden="true" />
           </a>
-          <Link to="/docs" className="btn btn-primary btn-sm">
-            Get Started
+          <Link to="/teams-demo" className="btn btn-primary btn-sm">
+            Explore Teams Demo
           </Link>
         </div>
 
@@ -87,11 +87,11 @@ export function Navbar() {
             GitHub
           </a>
           <Link
-            to="/docs"
+            to="/teams-demo"
             className="btn btn-primary btn-sm"
             onClick={() => setMenuOpen(false)}
           >
-            Get Started
+            Explore Teams Demo
           </Link>
         </div>
       </div>

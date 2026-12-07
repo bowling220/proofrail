@@ -892,6 +892,59 @@ export function createCliProgram(): Command {
       process.exitCode = await handleDoctorCommand(opts);
     });
 
+  const teamsCmd = program
+    .command('teams')
+    .description('Optional ProofVow Teams integration (never required for free local CLI use)');
+
+  teamsCmd
+    .command('login')
+    .description('Authenticate with a scoped ProofVow Teams API credential (stored outside the repo)')
+    .option('--token <token>', 'Scoped API credential (or set PROOFVOW_TEAMS_TOKEN)')
+    .option('--endpoint <url>', 'Teams API endpoint (HTTPS or localhost dev URL)')
+    .option('--json', 'Output JSON')
+    .action(async (opts) => {
+      const { handleTeamsLogin } = await import('../teams/commands.js');
+      process.exitCode = await handleTeamsLogin(opts);
+    });
+
+  teamsCmd
+    .command('status')
+    .description('Show ProofVow Teams authentication and repository connection status')
+    .option('--json', 'Output JSON')
+    .action(async (opts) => {
+      const { handleTeamsStatus } = await import('../teams/commands.js');
+      process.exitCode = await handleTeamsStatus(opts);
+    });
+
+  teamsCmd
+    .command('logout')
+    .description('Remove saved ProofVow Teams API credentials from user-local config')
+    .action(async () => {
+      const { handleTeamsLogout } = await import('../teams/commands.js');
+      process.exitCode = await handleTeamsLogout();
+    });
+
+  teamsCmd
+    .command('connect')
+    .description('Bind the current repository to a registered ProofVow Teams repository ID')
+    .option('--repo <repoId>', 'Registered Teams repository ID or owner/repo')
+    .option('--json', 'Output JSON')
+    .action(async (opts) => {
+      const { handleTeamsConnect } = await import('../teams/commands.js');
+      process.exitCode = await handleTeamsConnect(opts);
+    });
+
+  teamsCmd
+    .command('upload [reportId]')
+    .description('Explicitly upload a saved verification report (metadata only, no source code)')
+    .option('--repo <repoId>', 'Override connected Teams repository ID')
+    .option('--developer <label>', 'Developer display label for the uploaded run')
+    .option('--json', 'Output JSON')
+    .action(async (reportId: string | undefined, opts) => {
+      const { handleTeamsUpload } = await import('../teams/commands.js');
+      process.exitCode = await handleTeamsUpload(reportId, opts);
+    });
+
   return program;
 }
 

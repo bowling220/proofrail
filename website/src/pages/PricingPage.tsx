@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
+import { SITE } from '../config/site';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 const TIERS = [
   {
     name: 'Community',
     price: 'Free',
-    period: 'Open source · Local-first',
-    status: 'Available (Source / Beta Prep)',
+    period: 'Open source · Forever',
+    status: 'Available (Source / Dev Beta)',
     highlight: true,
     description:
       'Permanent free open-source CLI for individual developers and open-source maintainers. Zero accounts, zero telemetry, zero paid APIs.',
@@ -16,46 +17,65 @@ const TIERS = [
       'Out-of-repo user trust store & env sanitization',
       'Exact staged Git snapshot verification',
       'Tamper, risk, and secret heuristics',
-      'Project policies (.proofvow.yml)',
       'Local JSON, Markdown, HTML, and SARIF reports',
+      'Public interactive Teams demo',
     ],
     ctaLabel: 'Read Documentation',
     ctaTo: '/docs',
   },
   {
-    name: 'Teams',
-    price: '$15–$25',
-    period: 'Proposed / active seat / month',
-    status: 'Planned (Phase 3)',
+    name: 'Teams Starter',
+    price: '$49',
+    period: 'Proposed / month · Up to 5 developers',
+    status: 'Early Access MVP (No Live Billing)',
     highlight: false,
     description:
-      'Proposed future tier for engineering teams needing org-wide tamper-proof policies and centralized PR verification evidence.',
+      'Private organization workspace for small engineering teams shipping with AI coding agents.',
     features: [
-      'Everything in Community',
-      'Organization-wide policy enforcement',
-      'Centralized verification history & team dashboards',
-      'Signed PR evidence attestations',
-      'GitHub App & team workflow integrations',
+      'Up to 5 developers',
+      'Private organization workspace',
+      'Centralized verification history & CLI upload',
+      'Manual repository management & filtering',
+      'Organization policies with version history',
+      'Heuristic security finding triage & team reporting',
     ],
-    ctaLabel: 'Follow Roadmap',
-    ctaTo: '/roadmap',
+    ctaLabel: 'Explore Teams Demo',
+    ctaTo: '/teams-demo',
+  },
+  {
+    name: 'Teams Business',
+    price: '$199',
+    period: 'Proposed / month · Up to 20 developers',
+    status: 'Early Access MVP (No Live Billing)',
+    highlight: false,
+    description:
+      'Expanded governance, policy administration, and audit exports for growing engineering organizations.',
+    features: [
+      'Up to 20 developers',
+      'Everything in Teams Starter',
+      'Audit log JSON exports',
+      'Extended data retention & repo policy overrides',
+      'Expanded organization & credential administration',
+      'Planned: SSO/SAML & automated GitHub PR checks',
+    ],
+    ctaLabel: 'Explore Teams Demo',
+    ctaTo: '/teams-demo',
   },
   {
     name: 'Enterprise',
-    price: 'Custom',
-    period: 'Future annual / self-hosted licensing',
-    status: 'Planned (Phase 3)',
+    price: 'Contact Us',
+    period: 'Future custom licensing',
+    status: 'Planned',
     highlight: false,
     description:
-      'Proposed future offering for organizations requiring self-hosted deployment, enterprise SSO, and compliance audit packs.',
+      'Future licensing for organizations requiring self-hosted deployment, custom compliance packs, and dedicated support.',
     features: [
-      'Everything in Teams',
-      'Self-hosted Docker / Kubernetes deployment',
-      'SAML / OIDC SSO & role-based access control',
-      'Compliance-ready verification audit exports',
-      'Dedicated engineering & security support',
+      'Everything in Teams Business',
+      'Planned: Self-hosted Docker / Kubernetes deployment',
+      'Planned: Custom integrations & signed CI attestations',
+      'Custom support & enterprise licensing',
     ],
-    ctaLabel: 'Join Community',
+    ctaLabel: 'Request Early Access',
     ctaTo: '/community',
   },
 ] as const;
@@ -66,17 +86,17 @@ export function PricingPage() {
   return (
     <section className="section" style={{ borderTop: 'none', paddingTop: 48 }}>
       <div className="container">
-        <div className="eyebrow">Pricing</div>
+        <div className="eyebrow">Pricing · Early Access Hypothesis</div>
         <h1 className="h1" style={{ fontSize: 'clamp(2rem, 3.8vw, 2.9rem)' }}>
-          Free open-source CLI, transparent future team tiers
+          Free open-source CLI, transparent proposed team tiers
         </h1>
         <p className="lead" style={{ marginBottom: 36 }}>
-          The ProofVow Community CLI is permanently free and open source for individual developers
-          and open-source teams. Teams and Enterprise tiers are planned for Phase 3; proposed
-          pricing is provisional and no checkout or subscription infrastructure exists today.
+          The ProofVow Community CLI is permanently free and open source. ProofVow Teams pricing is
+          a commercial hypothesis currently in <strong>Early Access MVP</strong>—live payments are
+          not active and independent security review is required before accepting paid customers.
         </p>
 
-        <div className="grid-3">
+        <div className="grid-2">
           {TIERS.map((tier) => (
             <div
               key={tier.name}
@@ -84,7 +104,7 @@ export function PricingPage() {
               style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 20 }}
             >
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                   <h2 className="h3" style={{ fontSize: '1.25rem' }}>
                     {tier.name}
                   </h2>
@@ -102,50 +122,48 @@ export function PricingPage() {
                   </span>
                 </div>
 
-                <p className="muted" style={{ fontSize: '0.9rem', marginTop: 12 }}>
+                <p className="muted" style={{ marginTop: 14, fontSize: '0.92rem' }}>
                   {tier.description}
                 </p>
 
-                <ul
-                  style={{
-                    listStyle: 'none',
-                    padding: 0,
-                    margin: '20px 0 0',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                  }}
-                >
+                <ul style={{ listStyle: 'none', padding: 0, margin: '18px 0 0', display: 'flex', flexDirection: 'column', gap: 9 }}>
                   {tier.features.map((feat) => (
-                    <li
-                      key={feat}
-                      style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.9rem', color: 'var(--text-primary)' }}
-                    >
-                      <Check size={15} color="#34d399" aria-hidden="true" />
+                    <li key={feat} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: '0.9rem' }}>
+                      <Check size={15} color="#34d399" style={{ marginTop: 3, flexShrink: 0 }} aria-hidden="true" />
                       <span>{feat}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <Link
-                to={tier.ctaTo}
-                className={`btn ${tier.highlight ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ width: '100%' }}
-              >
-                {tier.ctaLabel}
-              </Link>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <Link to={tier.ctaTo} className={`btn ${tier.highlight ? 'btn-primary' : 'btn-secondary'}`}>
+                  {tier.ctaLabel}
+                </Link>
+                {tier.name !== 'Community' && (
+                  <a href={SITE.githubDiscussionsUrl} target="_blank" rel="noreferrer" className="btn btn-ghost">
+                    Join Early Access
+                  </a>
+                )}
+              </div>
             </div>
           ))}
         </div>
-
-        <div className="panel" style={{ marginTop: 28 }}>
-          <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-            <strong style={{ color: 'var(--text-primary)' }}>No individual paywall:</strong> We
-            removed the earlier proposed individual paid subscription. Individual developers keep
-            the full local verification CLI free forever; future commercial revenue targets team
-            governance and enterprise compliance once community adoption is validated.
-          </p>
+        <div className="panel-highlight" style={{ padding: '24px 26px', marginTop: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <div>
+            <h2 className="h3" style={{ marginBottom: 6 }}>Early Access &amp; Business Inquiries</h2>
+            <p className="muted" style={{ margin: 0, fontSize: '0.92rem', maxWidth: '64ch' }}>
+              Interested in ProofVow Teams early access, Enterprise licensing, security review collaboration, or investor/co-founder conversations? Reach the founder directly via GitHub Discussions.
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <a href={SITE.githubDiscussionsUrl} target="_blank" rel="noreferrer" className="btn btn-primary">
+              Request Early Access / Business Inquiry
+            </a>
+            <Link to="/teams-demo" className="btn btn-secondary">
+              Explore Teams Demo
+            </Link>
+          </div>
         </div>
       </div>
     </section>
