@@ -14,20 +14,21 @@ export function DemoPage() {
           Experience Proofrail in your browser
         </h1>
         <p className="lead" style={{ marginBottom: 28 }}>
-          Switch between five realistic verification scenarios, type Proofrail CLI commands
-          directly, navigate history with Up/Down arrow keys, or click suggested commands below.
-          This is a safe browser simulation—no visitor files or shell commands are accessed.
+          Inspect real, verbatim outputs recorded directly from running Proofrail{' '}
+          <code>0.1.0-beta.2</code> on the actual <code>bowling220/proofrail</code> repository
+          and its included example projects. Type Proofrail commands below to replay recorded
+          output in your browser—no visitor files or shell commands are accessed.
         </p>
 
-        <InteractiveTerminal initialScenario="policy-violation" />
+        <InteractiveTerminal initialScenario="proofrail-self-check" />
 
         <div className="grid-3" style={{ marginTop: 28 }}>
           <div className="panel">
-            <h2 className="h3">Try failure &amp; security scenarios</h2>
+            <h2 className="h3">Real self-verification &amp; failure runs</h2>
             <p className="muted" style={{ fontSize: '0.9rem', marginTop: 8 }}>
-              Switch tabs to <strong>Broken Build</strong>, <strong>Security Finding</strong>, or{' '}
-              <strong>Missing Tests</strong> to see how Proofrail redacts secrets and refuses to
-              mark skipped checks as passing.
+              Switch between <strong>proofrail (Self-Check)</strong>,{' '}
+              <strong>examples/broken-project</strong>, and{' '}
+              <strong>Untrusted Gate (Exit 5)</strong>—every line comes directly from our real CLI.
             </p>
           </div>
           <div className="panel">

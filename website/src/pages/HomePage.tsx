@@ -131,7 +131,7 @@ export function HomePage() {
             </div>
 
             <div>
-              <InteractiveTerminal initialScenario="policy-violation" compact />
+              <InteractiveTerminal initialScenario="proofrail-self-check" compact />
             </div>
           </div>
         </div>

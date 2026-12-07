@@ -224,5 +224,5 @@ export function generateDefaultConfigYaml(options: { trusted?: boolean } = {}): 
     },
   };
 
-  return `# Proofrail configuration (https://github.com/proofrail/proofrail)\n# Set trusted: true once you have reviewed this repository's scripts.\n${YAML.stringify(doc)}`;
+  return `# Proofrail configuration (https://github.com/bowling220/proofrail)\n# Set trusted: true once you have reviewed this repository's scripts.\n${YAML.stringify(doc)}`;
 }

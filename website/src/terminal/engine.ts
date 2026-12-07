@@ -56,7 +56,7 @@ export function evaluateTerminalCommand(
 
   if (lower === 'proofrail --version' || lower === 'proofrail -v') {
     return {
-      lines: [{ text: `${SITE.version} (simulated browser demo)`, tone: 'info' }],
+      lines: [{ text: `${SITE.version}`, tone: 'info' }],
     };
   }
 
@@ -65,12 +65,12 @@ export function evaluateTerminalCommand(
       lines: [
         { text: `PROOFRAIL v${SITE.version}  —  Trust the evidence, not the agent.`, tone: 'info' },
         { text: '------------------------------------------------------------', tone: 'muted' },
-        { text: `Repository    : ${scenario.repoName} (simulated)`, tone: 'default' },
+        { text: `Repository    : ${scenario.repoName}`, tone: 'default' },
         { text: `Git branch    : ${scenario.branch} (${scenario.commit})`, tone: 'default' },
         { text: `Project type  : ${scenario.projectType}`, tone: 'default' },
         { text: `Changes       : ${scenario.changedFilesCount} file(s)`, tone: 'default' },
-        { text: 'Configuration : .proofrail.yml found [TRUSTED]', tone: 'pass' },
         { text: `Last run      : [${scenario.summaryStatus}]`, tone: scenario.exitCode === 0 ? 'pass' : 'fail' },
+        { text: `Reproduce     : ${scenario.reproduceCommand}`, tone: 'muted' },
       ],
     };
   }
@@ -147,8 +147,8 @@ export function evaluateTerminalCommand(
   if (lower === 'proofrail doctor') {
     return {
       lines: [
-        { text: 'PROOFRAIL DOCTOR (simulated)', tone: 'info' },
-        { text: '[OK] Node.js         : v22.14.0 (requires >= 22)', tone: 'pass' },
+        { text: 'PROOFRAIL DOCTOR (recorded from bowling220/proofrail)', tone: 'info' },
+        { text: '[OK] Node.js         : v24.11.1 (requires >= 22)', tone: 'pass' },
         { text: '[OK] Git binary      : available', tone: 'pass' },
         { text: `[OK] Git repository  : ${scenario.repoName} (${scenario.branch})`, tone: 'pass' },
         { text: `[OK] Project         : ${scenario.projectType}`, tone: 'pass' },

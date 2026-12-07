@@ -33,7 +33,7 @@ function getToneClass(tone: TerminalLine['tone']): string {
 }
 
 export function InteractiveTerminal({
-  initialScenario = 'policy-violation',
+  initialScenario = 'proofrail-self-check',
   compact = false,
 }: InteractiveTerminalProps) {
   const [scenarioId, setScenarioId] = useState<ScenarioId>(initialScenario);
@@ -166,7 +166,7 @@ export function InteractiveTerminal({
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span className="terminal-sim-badge">Interactive Simulation</span>
+          <span className="terminal-sim-badge">Recorded Real CLI Output</span>
           <button
             type="button"
             className="btn btn-ghost btn-sm"

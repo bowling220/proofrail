@@ -3,23 +3,22 @@ import { DOC_SECTIONS, filterDocSections } from '../src/data/docs';
 import { evaluateTerminalCommand } from '../src/terminal/engine';
 import { getScenarioById, TERMINAL_SCENARIOS } from '../src/terminal/scenarios';
 
-describe('Interactive terminal simulation engine', () => {
-  it('provides all 5 distinct repository scenarios', () => {
+describe('Recorded real CLI output browser replay', () => {
+  it('provides all 3 real recorded Proofrail scenarios with zero fictional repos', () => {
     expect(TERMINAL_SCENARIOS.map((s) => s.id)).toEqual([
-      'policy-violation',
-      'success',
-      'broken-build',
-      'security-issue',
-      'missing-tests',
+      'proofrail-self-check',
+      'examples-broken',
+      'untrusted-gate',
     ]);
   });
 
   it('supports all documented Proofrail CLI commands', () => {
-    const scenario = getScenarioById('policy-violation');
+    const scenario = getScenarioById('proofrail-self-check');
     const commands = [
       'help',
       'proofrail',
       'proofrail init',
+      'proofrail ci init',
       'proofrail check',
       'proofrail check --all',
       'proofrail check --dry-run',
@@ -40,14 +39,15 @@ describe('Interactive terminal simulation engine', () => {
     expect(cleared.clear).toBe(true);
   });
 
-  it('redacts secrets in the security-issue scenario and rejects unknown commands safely', () => {
-    const secScenario = getScenarioById('security-issue');
-    const check = evaluateTerminalCommand('proofrail check', secScenario);
+  it('shows real failure output for examples/broken-project and rejects unknown commands safely', () => {
+    const broken = getScenarioById('examples-broken');
+    const check = evaluateTerminalCommand('proofrail check', broken);
     const fullText = check.lines.map((l) => l.text).join('\n');
-    expect(fullText).toContain('[REDACTED]');
+    expect(fullText).toContain('[FAIL]');
+    expect(fullText).toContain('ERR_ASSERTION');
 
-    const unknown = evaluateTerminalCommand('rm -rf /', secScenario);
-    expect(unknown.lines[0]?.text).toContain('Command not supported in browser simulation');
+    const unknown = evaluateTerminalCommand('rm -rf /', broken);
+    expect(unknown.lines[0]?.text).toContain('Command not supported');
   });
 });
 
