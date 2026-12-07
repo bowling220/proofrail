@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -189,7 +189,7 @@ describe('ProofVow Teams CLI integration', () => {
         savedAt: new Date().toISOString(),
       };
       saveTeamsProfile(profile);
-      expect(getTeamsStorePath().startsWith(configDir)).toBe(true);
+      expect(getTeamsStorePath().startsWith(realpathSync(configDir))).toBe(true);
       expect(existsSync(join(repoDir, 'teams.json'))).toBe(false);
 
       const whoami = await fetchTeamsWhoAmI(profile);
