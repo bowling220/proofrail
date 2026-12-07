@@ -15,7 +15,7 @@ const FAQS = [
   },
   {
     q: 'Can I install Proofrail from npm right now?',
-    a: 'Not yet. Public npm distribution is planned for Phase 2 after founder review. Today you can clone the repository and install locally using npm install && npm run build && npm link.',
+    a: 'Yes! Proofrail 0.1.0-beta.1 is live on npm. Run "npm install -g proofrail@beta" or try it immediately with "npx proofrail@beta --help" on Node.js 22+.',
   },
   {
     q: 'Does Proofrail guarantee my code is bug-free or completely secure?',

@@ -27,31 +27,41 @@ export const DOC_SECTIONS: DocSection[] = [
   {
     id: 'installation',
     title: 'Installation',
-    summary: 'Verified local development installation today and planned global npm workflow.',
+    summary: 'Install Proofrail 0.1.0-beta.1 globally from npm or build locally from source.',
     callout: {
-      label: 'Release Status',
-      text: 'The public npm package ("proofrail") is planned for Phase 2 and is not yet published to the npm registry. Use the verified local development setup below today.',
+      label: 'Public Beta Live on npm',
+      text: 'Proofrail 0.1.0-beta.1 is live on npm (https://www.npmjs.com/package/proofrail). Install globally with "npm install -g proofrail@beta" or try it without installing via "npx proofrail@beta --help".',
     },
     paragraphs: [
       'Proofrail requires Node.js 22 or newer and Git (optional—non-Git directories are handled gracefully with limited change detection).',
     ],
     codeBlocks: [
       {
-        title: 'Verified local development installation (available now)',
+        title: 'Global npm installation (live now)',
+        code: `npm install -g proofrail@beta
+proofrail --version
+cd your-project
+proofrail init
+proofrail check --trust`,
+      },
+      {
+        title: 'Run without installing (npx)',
+        code: `npx proofrail@beta --help
+npx proofrail@beta check --dry-run`,
+      },
+      {
+        title: 'Update or uninstall',
+        code: `npm update -g proofrail
+npm uninstall -g proofrail`,
+      },
+      {
+        title: 'Local development installation (contributors)',
         code: `git clone https://github.com/bowling220/proofrail.git
 cd proofrail
 npm install
 npm run build
 npm test
-npm link
-proofrail --version`,
-      },
-      {
-        title: 'Planned global npm installation (Phase 2)',
-        code: `npm install -g proofrail
-cd your-project
-proofrail init
-proofrail check --trust`,
+npm link`,
       },
     ],
   },

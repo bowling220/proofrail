@@ -21,12 +21,12 @@ const PHASES = [
   {
     phase: 'Phase 2',
     title: 'Public Beta',
-    status: 'In Progress (0.1.0-beta.1 Prepared)',
+    status: 'In Progress (0.1.0-beta.1 Live on npm)',
     implemented: true,
     summary:
-      'Prepare npm public beta release, multi-language adapters, GitHub Actions PR integration, Markdown/HTML reports, and open-source community onboarding.',
+      'Public npm beta release, multi-language adapters, GitHub Actions PR integration, Markdown/HTML reports, and open-source community onboarding.',
     items: [
-      { label: 'npm distribution preparation (0.1.0-beta.1 verified; pending founder npm publish)', done: false },
+      { label: 'npm distribution (proofrail@0.1.0-beta.1 live on npm)', done: true },
       { label: 'GitHub Actions integration (proofrail ci init & npm Trusted Publishing workflow)', done: true },
       { label: 'Additional language support (experimental Python, Go, and Rust adapters)', done: true },
       { label: 'Markdown & self-contained HTML evidence reports + workspace-aware intelligence', done: true },

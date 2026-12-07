@@ -234,35 +234,40 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Local Installation Preview */}
+      {/* Installation Quick Start */}
       <section className="section">
         <div className="container">
           <div className="grid-2" style={{ alignItems: 'center' }}>
             <div>
-              <div className="eyebrow">Quick Start</div>
-              <h2 className="h2">Start verifying locally in minutes</h2>
+              <div className="eyebrow">Quick Start · Public Beta</div>
+              <h2 className="h2">Install globally in seconds</h2>
               <p className="lead">
-                The public npm package is planned for Phase 2. Today, you can clone and build
-                Proofrail directly from source with Node.js 22+.
+                Proofrail <code>0.1.0-beta.1</code> is live on npm for Node.js 22+ on Windows,
+                macOS, and Linux. Zero accounts, zero API keys, and zero telemetry.
               </p>
               <div style={{ display: 'flex', gap: 12, marginTop: 24, flexWrap: 'wrap' }}>
                 <Link to="/docs" className="btn btn-primary">
                   Read Documentation
                 </Link>
-                <Link to="/roadmap" className="btn btn-secondary">
-                  View Roadmap
-                </Link>
+                <a
+                  href={SITE.npmPackageUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-secondary"
+                >
+                  View on npm
+                </a>
               </div>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <CodeBlock
-                title="Local development setup (available now)"
-                code={`npm install\nnpm run build\nnpm link\nproofrail --version`}
+                title="Install from npm (live now)"
+                code={`npm install -g proofrail@beta\ncd your-project\nproofrail init\nproofrail check --trust`}
               />
               <CodeBlock
-                title="Intended global workflow (planned for Phase 2 npm release)"
-                code={`npm install -g proofrail\ncd your-project\nproofrail init\nproofrail check --trust`}
+                title="Or run instantly with npx"
+                code={`npx proofrail@beta --help\nnpx proofrail@beta check --dry-run`}
               />
             </div>
           </div>

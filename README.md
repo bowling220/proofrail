@@ -23,7 +23,21 @@ Proofrail is an independent, local-first, open-source command-line tool that ver
 
 ## Installation
 
-### Local Development (Available Now)
+### Global npm Install (Live Now)
+
+```bash
+npm install -g proofrail@beta
+proofrail --version
+```
+
+Or try it immediately with `npx`:
+
+```bash
+npx proofrail@beta --help
+npx proofrail@beta check --dry-run
+```
+
+### Local Development (Contributors)
 
 ```bash
 git clone https://github.com/bowling220/proofrail.git
@@ -31,14 +45,6 @@ cd proofrail
 npm install
 npm run build
 npm link
-proofrail --version
-```
-
-### Global npm Install (Once `0.1.0-beta.1` Is Published)
-
-```bash
-npm install -g proofrail@beta
-proofrail --version
 ```
 
 ## 60-Second Quick Start
